@@ -1,0 +1,584 @@
+[v-cloak] { display: none; }
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f0f2f5;
+  min-height: 100vh;
+  direction: ltr;
+}
+
+/* Login Styles */
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #006747 0%, #009966 50%, #00cc88 100%);
+}
+
+.login-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+
+.login-card .logo {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.login-card .logo h3 {
+  color: #006747;
+  font-weight: 700;
+}
+
+.login-card .logo small {
+  color: #666;
+}
+
+/* ===== SIDEBAR LAYOUT ===== */
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+#app {
+  height: 100%;
+}
+
+.top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50px;
+  background: linear-gradient(135deg, #006747, #009966);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+  z-index: 1030;
+  color: #fff;
+}
+
+.top-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.top-bar-toggler {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.3rem;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.top-bar-brand {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.app-layout {
+  display: flex;
+  height: calc(100% - 50px);
+  margin-top: 50px;
+}
+
+.sidebar {
+  width: 240px;
+  min-width: 240px;
+  background: #1e293b;
+  color: #cbd5e1;
+  overflow-y: auto;
+  padding-top: 0.5rem;
+  flex-shrink: 0;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+.menu-item {
+  padding: 0.65rem 1rem 0.65rem 1.25rem;
+  cursor: pointer;
+  font-size: 0.92rem;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #cbd5e1;
+}
+
+.menu-item:hover {
+  background: #334155;
+  color: #fff;
+}
+
+.menu-item.active {
+  background: linear-gradient(135deg, #006747, #009966);
+  color: #fff;
+  font-weight: 600;
+}
+
+.menu-icon {
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.menu-parent {
+  padding: 0.65rem 1rem 0.65rem 1.25rem;
+  cursor: pointer;
+  font-size: 0.92rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #cbd5e1;
+  transition: all 0.15s;
+}
+
+.menu-parent:hover {
+  background: #334155;
+  color: #fff;
+}
+
+.menu-arrow {
+  font-size: 0.7rem;
+  transition: transform 0.2s;
+}
+
+.menu-arrow.open {
+  transform: rotate(90deg);
+}
+
+.menu-children {
+  overflow: hidden;
+}
+
+.menu-child {
+  padding-left: 2.5rem !important;
+  font-size: 0.85rem;
+}
+
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #f0f2f5;
+}
+
+/* Responsive sidebar */
+@media (max-width: 767px) {
+  .sidebar {
+    position: fixed;
+    top: 50px;
+    left: -260px;
+    bottom: 0;
+    z-index: 1040;
+    transition: left 0.25s ease;
+    width: 240px;
+  }
+  .sidebar.sidebar-open {
+    left: 0;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    top: 50px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 1035;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .sidebar-backdrop.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Dashboard Cards */
+.card-counter {
+  border-radius: 16px;
+  padding: 1.5rem;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  border: none;
+  position: relative;
+  overflow: hidden;
+  min-height: 140px;
+}
+
+.card-counter:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+}
+
+.card-counter .card-icon {
+  font-size: 3rem;
+  opacity: 0.3;
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+}
+
+.card-counter .card-number {
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+
+.card-counter .card-label {
+  font-size: 0.95rem;
+  opacity: 0.9;
+}
+
+.card-bg-green { background: linear-gradient(135deg, #28a745, #20c997); }
+.card-bg-blue { background: linear-gradient(135deg, #007bff, #17a2b8); }
+.card-bg-orange { background: linear-gradient(135deg, #fd7e14, #ffc107); }
+.card-bg-purple { background: linear-gradient(135deg, #6f42c1, #e83e8c); }
+.card-bg-teal { background: linear-gradient(135deg, #20c997, #17a2b8); }
+
+/* Content Sections */
+.section-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #e9ecef;
+}
+
+/* Tables */
+.table th {
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #666;
+  border-top: none;
+}
+
+.table td {
+  vertical-align: middle;
+  font-size: 0.9rem;
+}
+
+/* Status Badges */
+.badge-status {
+  font-size: 0.8rem;
+  padding: 0.35em 0.65em;
+  border-radius: 50px;
+}
+
+.badge-active { background: #d4edda; color: #155724; }
+.badge-inactive { background: #f8d7da; color: #721c24; }
+.badge-won { background: #cce5ff; color: #004085; }
+.badge-pending { background: #fff3cd; color: #856404; }
+.badge-encashed { background: #d1ecf1; color: #0c5460; }
+.badge-rejected { background: #f8d7da; color: #721c24; }
+
+/* Bengali Text Support */
+.bn-text {
+  font-size: 1.05rem;
+}
+
+/* Modal Styles */
+.modal-content {
+  border-radius: 12px;
+  border: none;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+}
+
+.modal-header {
+  border-bottom: 1px solid #eee;
+  padding: 1rem 1.5rem;
+}
+
+.modal-body {
+  padding: 1.5rem;
+}
+
+/* Match Results Highlight */
+.match-found {
+  background: #d4edda !important;
+  font-weight: 600;
+}
+
+.match-found td {
+  color: #155724;
+}
+
+/* Loading Spinner */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(255,255,255,0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .card-counter .card-number {
+    font-size: 1.8rem;
+  }
+  .section-card {
+    padding: 1rem;
+  }
+  .login-card {
+    margin: 1rem;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}
+
+/* Pending Draw Status Icons */
+.draw-done {
+  color: #28a745;
+  font-size: 1.2rem;
+}
+
+.draw-pending {
+  color: #dc3545;
+  font-size: 1.2rem;
+}
+
+/* Clickable Rows */
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:hover {
+  background: #f8f9fa;
+}
+
+/* Form Labels */
+.form-label {
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: #555;
+  margin-bottom: 0.3rem;
+}
+
+/* PDF Upload Area */
+.upload-area {
+  border: 2px dashed #ccc;
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.upload-area:hover {
+  border-color: #009966;
+  background: #f0fff4;
+}
+
+/* Win Amount Highlight */
+.prize-amount {
+  font-weight: 700;
+  color: #dc3545;
+}
+
+/* ===== Bond Detail Template ===== */
+.bond-template-wrapper {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  background: #fff;
+}
+
+.bond-template-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bond-overlay {
+  position: absolute;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  color: #000;
+}
+
+.bond-number {
+  top: 27%;
+  left: 30%;
+  transform: translateX(-50%);
+  font-size: clamp(0.8rem, 1.5vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #c00;
+}
+
+.bond-number2 {
+  top: 85%;
+  left: 84%;
+  transform: translateX(-50%);
+  font-size: clamp(0.8rem, 1.5vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #c00;
+}
+
+.bond-series {
+  top: 27%;
+  left: 21%;
+  transform: translateX(-50%);
+  font-size: clamp(0.8rem, 1.5vw, 1.6rem);
+  font-weight: 600;
+  color: #c00;
+}
+.bond-series2 {
+  top: 85%;
+  left: 75%;
+  transform: translateX(-50%);
+  font-size: clamp(0.8rem, 1.5vw, 1.6rem);
+  font-weight: 600;
+  color: #c00;
+}
+.bond-series3 {
+  top: 26%;
+  left: 70%;
+  transform: translateX(-50%);
+  font-size: clamp(0.8rem, 1.5vw, 1.6rem);
+  font-weight: 600;
+  color: #c00;
+}
+
+.bond-day {
+  top: 52%;
+  left: 22%;
+  font-size: clamp(0.65rem, 1vw, 1rem);
+  font-weight: 600;
+}
+
+.bond-month {
+  top: 52%;
+  left: 36%;
+  font-size: clamp(0.65rem, 1vw, 1rem);
+  font-weight: 600;
+}
+
+.bond-year {
+  top: 52%;
+  left: 55%;
+  font-size: clamp(0.65rem, 1vw, 1rem);
+  font-weight: 600;
+}
+
+.bond-bank {
+  top: 59%;
+  left: 22%;
+  font-size: clamp(0.6rem, 0.9vw, 0.95rem);
+  font-weight: 500;
+}
+
+.bond-location {
+  top: 66%;
+  left: 22%;
+  font-size: clamp(0.6rem, 0.9vw, 0.95rem);
+  font-weight: 500;
+}
+
+.bond-owner {
+  top: 87%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(0.7rem, 1.1vw, 1.1rem);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Blue Seal */
+.bond-seal {
+  top: 12%;
+  right: 6%;
+  width: clamp(70px, 12vw, 150px);
+  height: clamp(70px, 12vw, 150px);
+}
+
+.bond-seal-inner {
+  width: 100%;
+  height: 100%;
+}
+
+.seal-ring {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3px solid #1a5276;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(26, 82, 118, 0.06);
+  position: relative;
+  color: #1a5276;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 0 0 2px rgba(26, 82, 118, 0.15);
+}
+
+.seal-text-top {
+  font-size: clamp(0.3rem, 0.5vw, 0.55rem);
+  letter-spacing: 1px;
+  margin-top: -2px;
+}
+
+.seal-text-bottom {
+  font-size: clamp(0.35rem, 0.55vw, 0.6rem);
+  margin-top: 0px;
+}
+
+.seal-center {
+  font-size: clamp(0.45rem, 0.7vw, 0.8rem);
+  font-weight: 800;
+  color: #c00;
+}

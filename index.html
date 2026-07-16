@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="bn" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>প্রাইজবন্ড ম্যাচ সিস্টেম</title>
+  <link rel="stylesheet" href="js/lib/bootstrap.min.css">
+  <link rel="stylesheet" href="js/lib/sweetalert2.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Pre-Vue loading indicator (visible if Vue fails to mount) -->
+<div id="pre-app-loading" style="position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f8f9fa;z-index:9999;flex-direction:column;">
+  <div class="spinner-border text-success mb-3" role="status" style="width:3rem;height:3rem;"></div>
+  <p class="text-muted">লোড হচ্ছে...</p>
+</div>
+
+
+
+<div id="app" v-cloak>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" v-if="loading">
+    <div class="text-center">
+      <div class="spinner-border text-success mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+      <p class="text-muted">{{ loadingMessage }}</p>
+    </div>
+  </div>
+
+  <!-- ========== LOGIN SCREEN ========== -->
+  <div class="login-container" v-if="currentScreen === 'login'">
+    <div class="login-card">
+      <div class="logo">
+        <h3>🏆 প্রাইজবন্ড</h3>
+        <small>ম্যাচ সিস্টেম</small>
+      </div>
+      <div class="alert alert-danger" v-if="firebaseInitError" v-html="firebaseInitError"></div>
+      <div class="alert alert-danger" v-if="loginError" v-html="loginError"></div>
+      <form @submit.prevent="doLogin">
+        <div class="mb-3">
+          <label class="form-label">ব্যবহারকারীর নাম</label>
+          <input type="text" class="form-control form-control-lg" v-model="loginForm.userName" placeholder="e.g. admin" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">পাসওয়ার্ড</label>
+          <input type="password" class="form-control form-control-lg" v-model="loginForm.password" placeholder="••••••" required>
+        </div>
+        <button type="submit" class="btn btn-success btn-lg w-100" :disabled="loginBusy">
+          <span v-if="loginBusy" class="spinner-border spinner-border-sm me-2"></span>
+          সাইন ইন
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== AUTHENTICATED LAYOUT ========== -->
+  <div v-if="currentUser">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <button class="top-bar-toggler" @click.stop="sidebarOpen = !sidebarOpen">☰</button>
+        <span class="top-bar-brand" @click="goToDashboard">🏆 প্রাইজবন্ড</span>
+      </div>
+      <div class="top-bar-right">
+        <span class="text-white-50 me-2 small">{{ currentUser.userName }}</span>
+        <span class="badge bg-light text-dark me-2" v-if="currentUser.userIsAdmin">Admin</span>
+        <button class="btn btn-outline-light btn-sm py-0" @click="doLogout">লগআউট</button>
+      </div>
+    </div>
+
+    <div class="app-layout">
+      <!-- Sidebar -->
+      <div class="sidebar" :class="{ 'sidebar-open': sidebarOpen }">
+        <template v-if="currentUser.userIsAdmin">
+          <div class="menu-item" :class="{active: currentScreen === 'admin-dashboard'}" @click="goToDashboard(); sidebarOpen=false">
+            <span class="menu-icon">🏠</span> ড্যাশবোর্ড
+          </div>
+          <div class="menu-parent" @click="toggleMenu('draw')">
+            <span><span class="menu-icon">📋</span> ড্র</span>
+            <span class="menu-arrow" :class="{open: menuExpanded.draw}">▶</span>
+          </div>
+          <div class="menu-children" v-if="menuExpanded.draw">
+            <div class="menu-item menu-child" :class="{active: currentScreen === 'admin-draws'}" @click="loadAdminDraws(); sidebarOpen=false">
+              📅 ড্র প্রকাশের বিবরণী
+            </div>
+            <div class="menu-item menu-child" :class="{active: currentScreen === 'admin-draw-numbers-list' || currentScreen === 'admin-draw-numbers'}" @click="loadAdminDrawNumbersList(); sidebarOpen=false">
+              🔢 ড্র নম্বর
+            </div>
+          </div>
+          <div class="menu-item" :class="{active: currentScreen === 'admin-users'}" @click="loadUsers(); sidebarOpen=false">
+            <span class="menu-icon">👥</span> ইউজার
+          </div>
+        </template>
+        <template v-else>
+          <div class="menu-item" :class="{active: currentScreen === 'user-dashboard'}" @click="goToDashboard(); sidebarOpen=false">
+            <span class="menu-icon">🏠</span> ড্যাশবোর্ড
+          </div>
+          <div class="menu-item" :class="{active: currentScreen === 'user-bonds'}" @click="loadUserBonds(); sidebarOpen=false">
+            <span class="menu-icon">💰</span> আমার বন্ড
+          </div>
+          <div class="menu-item" :class="{active: currentScreen === 'user-match'}" @click="goToMatch(); sidebarOpen=false">
+            <span class="menu-icon">🎯</span> ফলাফল যাচাই
+          </div>
+        </template>
+      </div>
+      <div class="sidebar-backdrop" :class="{show: sidebarOpen}" @click="sidebarOpen = false"></div>
+
+      <!-- Main Content -->
+      <div class="main-content" @click="sidebarOpen = false">
+        <div class="container-fluid py-3" style="max-width:1200px;">
+
+      <!-- ==================== ADMIN DASHBOARD ==================== -->
+      <div v-if="currentScreen === 'admin-dashboard'">
+        <h5 class="mb-3">অ্যাডমিন ড্যাশবোর্ড</h5>
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="card-counter card-bg-blue" @click="loadUsers">
+              <div class="card-number">{{ adminDashboard.totalUsers }}</div>
+              <div class="card-label">মোট ইউজার</div>
+              <div class="card-icon">👥</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="card-counter card-bg-green" @click="loadAdminDraws">
+              <div class="card-number">{{ adminDashboard.totalDraws }}</div>
+              <div class="card-label">মোট ড্র</div>
+              <div class="card-icon">🎯</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== ADMIN USERS ==================== -->
+      <div v-if="currentScreen === 'admin-users'">
+        <div class="section-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="section-title mb-0">ইউজার ম্যানেজমেন্ট</h5>
+            <button class="btn btn-success btn-sm" @click="showAddUserModal">+ নতুন ইউজার</button>
+          </div>
+          <template v-for="pg in [getPg(users, tableState.users, ['userName','userEmail'])]">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.users.search" placeholder="অনুসন্ধান...">
+              <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-users', 'users')">Excel</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover" id="tbl-users">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>ইউজার</th>
+                    <th>নাম</th>
+                    <th>ইমেইল</th>
+                    <th>রোল</th>
+                    <th>অ্যাকশন</th>
+                  </tr>
+                </thead>
+                <tbody v-if="pg.totalItems > 0">
+                  <tr v-for="(u, idx) in pg.items" :key="u.id">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td>{{ u.userName }}</td>
+                    <td>{{ u.userName }}</td>
+                    <td>{{ u.userEmail || '-' }}</td>
+                    <td><span class="badge" :class="u.userIsAdmin ? 'bg-danger' : 'bg-secondary'">{{ u.userIsAdmin ? 'Admin' : 'General' }}</span></td>
+                    <td>
+                      <button class="btn btn-sm btn-outline-primary me-1" @click="editUser(u)">এডিট</button>
+                      <button class="btn btn-sm btn-outline-danger" @click="deleteUser(u)">ডিলিট</button>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
+                  <tr><td colspan="6" class="text-center text-muted py-3">{{ tableState.users.search ? 'কোন ফলাফল পাওয়া যায়নি' : 'কোন ইউজার নেই' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.users.perPage" style="width:auto">
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+                <span class="ms-1 small text-muted">প্রতি পৃষ্ঠা</span>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item" :class="{disabled: tableState.users.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.users.page = 1">«</a></li>
+                  <li class="page-item" :class="{disabled: tableState.users.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.users.page = Math.max(1, tableState.users.page - 1)">‹</a></li>
+                  <li class="page-item active"><span class="page-link">{{ tableState.users.page }} / {{ pg.totalPages }}</span></li>
+                  <li class="page-item" :class="{disabled: tableState.users.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.users.page = Math.min(pg.totalPages, tableState.users.page + 1)">›</a></li>
+                  <li class="page-item" :class="{disabled: tableState.users.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.users.page = pg.totalPages">»</a></li>
+                </ul>
+              </nav>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================== ADMIN DRAWS (MonthYear List) ==================== -->
+      <div v-if="currentScreen === 'admin-draws'">
+        <div class="section-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="section-title mb-0">ড্র প্রকাশের বিবরণী</h5>
+            <button class="btn btn-success btn-sm" @click="showAddDrawModal">+ নতুন ড্র</button>
+          </div>
+          <template v-for="pg in [getPg(drawMonthYearList, tableState.draws, ['drawNumber','drawMonth','drawYear','drawPublishDate'])]">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.draws.search" placeholder="অনুসন্ধান...">
+              <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-draws', 'draws')">Excel</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover" id="tbl-draws">
+                <thead>
+                  <tr><th>#</th><th>ড্র</th><th>মাস/বছর</th><th>প্রকাশ</th><th>মেয়াদ</th><th>ভালিড</th><th>নম্বর</th><th>অ্যাকশন</th></tr>
+                </thead>
+                <tbody v-if="pg.totalItems > 0">
+                  <tr v-for="(d, idx) in pg.items" :key="d.id">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td>{{ d.drawNumber }}</td>
+                    <td>{{ d.drawMonth }}/{{ d.drawYear }}</td>
+                    <td>{{ d.drawPublishDate }}</td>
+                    <td>{{ d.drawExpireDate }}</td>
+                    <td><span class="badge" :class="d.drawIsValid ? 'bg-success' : 'bg-secondary'">{{ d.drawIsValid ? 'Yes' : 'No' }}</span></td>
+                    <td>{{ d.drawNumberCount || 0 }}</td>
+                    <td>
+                      <button class="btn btn-sm btn-outline-primary me-1" @click="addDrawNumbers(d)">নম্বর</button>
+                      <button class="btn btn-sm btn-outline-secondary me-1" @click="editDraw(d)">এডিট</button>
+                      <button class="btn btn-sm btn-outline-danger" @click="deleteDraw(d)">ডিলিট</button>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
+                  <tr><td colspan="8" class="text-center text-muted py-3">{{ tableState.draws.search ? 'কোন ফলাফল পাওয়া যায়নি' : 'কোন ড্র নেই' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.draws.perPage" style="width:auto">
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+                <span class="ms-1 small text-muted">প্রতি পৃষ্ঠা</span>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item" :class="{disabled: tableState.draws.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.draws.page = 1">«</a></li>
+                  <li class="page-item" :class="{disabled: tableState.draws.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.draws.page = Math.max(1, tableState.draws.page - 1)">‹</a></li>
+                  <li class="page-item active"><span class="page-link">{{ tableState.draws.page }} / {{ pg.totalPages }}</span></li>
+                  <li class="page-item" :class="{disabled: tableState.draws.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.draws.page = Math.min(pg.totalPages, tableState.draws.page + 1)">›</a></li>
+                  <li class="page-item" :class="{disabled: tableState.draws.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.draws.page = pg.totalPages">»</a></li>
+                </ul>
+              </nav>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================== ADMIN DRAW NUMBERS LIST ==================== -->
+      <div v-if="currentScreen === 'admin-draw-numbers-list'">
+        <div class="section-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="section-title mb-0">ড্র নম্বর এন্ট্রি</h5>
+          </div>
+          <template v-for="pg in [getPg(drawMonthYearList, tableState.drawsList, ['drawNumber','drawMonth','drawYear'])]">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.drawsList.search" placeholder="অনুসন্ধান...">
+              <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-draws-list', 'draw-numbers-list')">Excel</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover" id="tbl-draws-list">
+                <thead>
+                  <tr><th>#</th><th>ড্র</th><th>মাস/বছর</th><th>প্রকাশ</th><th>নম্বর সংখ্যা</th><th></th></tr>
+                </thead>
+                <tbody v-if="pg.totalItems > 0">
+                  <tr v-for="(d, idx) in pg.items" :key="d.id">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td>{{ d.drawNumber }}</td>
+                    <td>{{ d.drawMonth }}/{{ d.drawYear }}</td>
+                    <td>{{ d.drawPublishDate }}</td>
+                    <td>{{ d.drawNumberCount || 0 }}</td>
+                    <td>
+                      <button class="btn btn-sm btn-primary me-1" @click="addDrawNumbers(d)">নম্বর দিন</button>
+                      <button class="btn btn-sm btn-outline-info" @click="viewDrawNumbers(d)">নম্বর দেখুন</button>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
+                  <tr><td colspan="6" class="text-center text-muted py-3">{{ tableState.drawsList.search ? 'কোন ফলাফল পাওয়া যায়নি' : 'কোন ড্র নেই। প্রথমে ড্র প্রকাশ করুন।' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.drawsList.perPage" style="width:auto">
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+                <span class="ms-1 small text-muted">প্রতি পৃষ্ঠা</span>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item" :class="{disabled: tableState.drawsList.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.drawsList.page = 1">«</a></li>
+                  <li class="page-item" :class="{disabled: tableState.drawsList.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.drawsList.page = Math.max(1, tableState.drawsList.page - 1)">‹</a></li>
+                  <li class="page-item active"><span class="page-link">{{ tableState.drawsList.page }} / {{ pg.totalPages }}</span></li>
+                  <li class="page-item" :class="{disabled: tableState.drawsList.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.drawsList.page = Math.min(pg.totalPages, tableState.drawsList.page + 1)">›</a></li>
+                  <li class="page-item" :class="{disabled: tableState.drawsList.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.drawsList.page = pg.totalPages">»</a></li>
+                </ul>
+              </nav>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================== ADMIN DRAW NUMBERS (Add Numbers to Draw) ==================== -->
+      <div v-if="currentScreen === 'admin-draw-numbers'">
+        <div class="section-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h5 class="section-title mb-1">ড্র নম্বর</h5>
+              <small class="text-muted">{{ selectedDraw.drawNumber }} — {{ selectedDraw.drawMonth }}/{{ selectedDraw.drawYear }}</small>
+            </div>
+            <button class="btn btn-outline-secondary btn-sm" @click="loadAdminDrawNumbersList">← ফিরে যান</button>
+          </div>
+
+          <!-- Tabs -->
+          <ul class="nav nav-tabs mb-3">
+            <li class="nav-item">
+              <a class="nav-link" :class="{active: drawNumbersTab === 'pdf'}" href="#" @click.prevent="switchTab('pdf')">📄 PDF আপলোড</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" :class="{active: drawNumbersTab === 'manual'}" href="#" @click.prevent="switchTab('manual')">✏️ ম্যানুয়াল ইনপুট</a>
+            </li>
+          </ul>
+
+          <!-- PDF Tab -->
+          <div v-if="drawNumbersTab === 'pdf'">
+            <div class="mb-4">
+              <label class="form-label">PDF আপলোড করুন (বাংলাদেশ ব্যাংকের ফলাফল)</label>
+              <div class="upload-area" @click="$refs.pdfInput.click()" @dragover.prevent @drop.prevent="handlePdfDrop">
+                <div v-if="!pdfFile">
+                  <p class="mb-1" style="font-size:2rem;">📄</p>
+                  <p class="text-muted mb-0">PDF ফাইল নির্বাচন করুন অথবা এখানে ড্রপ করুন</p>
+                </div>
+                <div v-else>
+                  <p class="mb-0 text-success">✅ {{ pdfFile.name }}</p>
+                </div>
+              </div>
+              <input type="file" ref="pdfInput" accept=".pdf" style="display:none" @change="handlePdfFile">
+              <button class="btn btn-primary mt-2" @click="parsePdf" :disabled="!pdfFile || pdfParsing">
+                <span v-if="pdfParsing" class="spinner-border spinner-border-sm me-1"></span>
+                PDF স্ক্যান করুন
+              </button>
+            </div>
+          </div>
+
+          <!-- Manual Tab -->
+          <div v-if="drawNumbersTab === 'manual'">
+            <div class="row g-2 align-items-end mb-3">
+              <div class="col-md-4">
+                <label class="form-label">সিরিয়াল</label>
+                <input class="form-control" v-model="manualDrawNumber" placeholder="নম্বর লিখুন" @keyup.enter="addManualRow">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">প্রাইজ</label>
+                <select class="form-select" v-model="manualPrizeTier">
+                  <option value="">—</option>
+                  <option value="১ম">১ম</option>
+                  <option value="২য়">২য়</option>
+                  <option value="৩য়">৩য়</option>
+                  <option value="৪র্থ">৪র্থ</option>
+                  <option value="৫ম">৫ম</option>
+                  <option value="৬ষ্ঠ">৬ষ্ঠ</option>
+                  <option value="শেষ ২">শেষ ২</option>
+                  <option value="শেষ ১">শেষ ১</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">টাকা</label>
+                <input class="form-control" v-model="manualAmount" type="number" placeholder="0">
+              </div>
+              <div class="col-md-2">
+                <button class="btn btn-primary w-100" @click="addManualRow" :disabled="!manualDrawNumber.trim()">যোগ করুন</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Preview / Edit Table -->
+          <div v-if="previewNumbers.length">
+            <h6 class="fw-bold mb-2">প্রিভিউ — {{ previewNumbers.length }} টি নম্বর</h6>
+            <template v-for="pg in [getPg(previewNumbers, {page:1, search:'', perPage:50}, ['drawSerialNumber','drawPrizeTier','drawAmount'])]">
+              <div class="table-responsive" style="max-height:400px;overflow-y:auto">
+                <table class="table table-sm">
+                  <thead><tr><th>#</th><th>সিরিয়াল</th><th>প্রাইজ</th><th>টাকা</th><th></th></tr></thead>
+                  <tbody>
+                    <tr v-for="(n, idx) in pg.items" :key="idx">
+                      <td>{{ pg.startIndex + idx }}</td>
+                      <td><input class="form-control form-control-sm" v-model="n.drawSerialNumber" style="width:120px"></td>
+                      <td>
+                        <select class="form-select form-select-sm" v-model="n.drawPrizeTier">
+                          <option value="">—</option>
+                          <option value="১ম">১ম</option>
+                          <option value="২য়">২য়</option>
+                          <option value="৩য়">৩য়</option>
+                          <option value="৪র্থ">৪র্থ</option>
+                          <option value="৫ম">৫ম</option>
+                          <option value="৬ষ্ঠ">৬ষ্ঠ</option>
+                          <option value="শেষ ২">শেষ ২</option>
+                          <option value="শেষ ১">শেষ ১</option>
+                        </select>
+                      </td>
+                      <td><input class="form-control form-control-sm" v-model="n.drawAmount" type="number" style="width:100px"></td>
+                      <td><button class="btn btn-sm btn-outline-danger" @click="previewNumbers.splice(idx,1)">✕</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+            <button class="btn btn-success mt-2" @click="confirmDrawNumbers" :disabled="confirmBusy">
+              <span v-if="confirmBusy" class="spinner-border spinner-border-sm me-1"></span>
+              কনফার্ম করুন
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== ADMIN DRAW NUMBERS (View Entered Numbers) ==================== -->
+      <div v-if="currentScreen === 'admin-draw-numbers-view'">
+        <div class="section-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h5 class="section-title mb-1">সংরক্ষিত ড্র নম্বর</h5>
+              <small class="text-muted">{{ selectedDraw.drawNumber }} — {{ selectedDraw.drawMonth }}/{{ selectedDraw.drawYear }}</small>
+            </div>
+            <div>
+              <button class="btn btn-success btn-sm me-2" @click="addDrawNumbers(selectedDraw)">+ নতুন নম্বর দিন</button>
+              <button class="btn btn-outline-secondary btn-sm" @click="loadAdminDrawNumbersList">← ফিরে যান</button>
+            </div>
+          </div>
+          <template v-for="pg in [getPg(viewDrawNumbersList, tableState.viewNumbers, ['drawSerialNumber','drawPrizeTier','drawSerialNumberSeries'])]">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.viewNumbers.search" placeholder="অনুসন্ধান...">
+              <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-view-numbers', 'draw-numbers')">Excel</button>
+            </div>
+            <div class="table-responsive" style="max-height:500px;overflow-y:auto">
+              <table class="table table-sm" id="tbl-view-numbers">
+                <thead>
+                  <tr><th>#</th><th>সিরিয়াল নম্বর</th><th>সিরিজ</th><th>প্রাইজ</th><th>টাকা</th></tr>
+                </thead>
+                <tbody v-if="pg.totalItems > 0">
+                  <tr v-for="(n, idx) in pg.items" :key="n.id || idx">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td>{{ n.drawSerialNumber }}</td>
+                    <td>{{ n.drawSerialNumberSeries }}</td>
+                    <td>{{ n.drawPrizeTier }}</td>
+                    <td>{{ formatNumber(n.drawAmount) }}</td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
+                  <tr><td colspan="5" class="text-center text-muted py-3">{{ tableState.viewNumbers.search ? 'কোন ফলাফল পাওয়া যায়নি' : 'কোন নম্বর নেই' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.viewNumbers.perPage" style="width:auto">
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+                <span class="ms-1 small text-muted">প্রতি পৃষ্ঠা</span>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item" :class="{disabled: tableState.viewNumbers.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.viewNumbers.page = 1">«</a></li>
+                  <li class="page-item" :class="{disabled: tableState.viewNumbers.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.viewNumbers.page = Math.max(1, tableState.viewNumbers.page - 1)">‹</a></li>
+                  <li class="page-item active"><span class="page-link">{{ tableState.viewNumbers.page }} / {{ pg.totalPages }}</span></li>
+                  <li class="page-item" :class="{disabled: tableState.viewNumbers.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.viewNumbers.page = Math.min(pg.totalPages, tableState.viewNumbers.page + 1)">›</a></li>
+                  <li class="page-item" :class="{disabled: tableState.viewNumbers.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.viewNumbers.page = pg.totalPages">»</a></li>
+                </ul>
+              </nav>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================== USER DASHBOARD ==================== -->
+      <div v-if="currentScreen === 'user-dashboard'">
+        <h5 class="mb-3">{{ currentUser.userName }} — ড্যাশবোর্ড</h5>
+        <div class="row g-3">
+          <div class="col-4">
+            <div class="card-counter card-bg-green" @click="loadUserBonds">
+              <div class="card-number">{{ userDashboard.activeBonds }}</div>
+              <div class="card-label">সক্রিয় বন্ড</div>
+              <div class="card-icon">📄</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="card-counter card-bg-orange" @click="showPendingDrilldown">
+              <div class="card-number">{{ userDashboard.pendingCount }}</div>
+              <div class="card-label">পেন্ডিং</div>
+              <div class="card-icon">⏳</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="card-counter card-bg-purple" @click="showWins">
+              <div class="card-number">{{ userDashboard.totalWins }}</div>
+              <div class="card-label">জয়</div>
+              <div class="card-icon">🏆</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== USER BONDS ==================== -->
+      <div v-if="currentScreen === 'user-bonds'">
+        <div class="section-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="section-title mb-0">আমার বন্ড</h5>
+            <button class="btn btn-success btn-sm" @click="showAddBondModal">+ নতুন বন্ড</button>
+          </div>
+          <template v-for="pg in [getPg(userBonds, tableState.bonds, ['bondDbId','bondSerialNumber','bondLabelBankName','bondLabelBankLocation','bondSerialNumberSequence'])]">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.bonds.search" placeholder="অনুসন্ধান...">
+              <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-bonds', 'bonds')">Excel</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover" id="tbl-bonds">
+                <thead>
+                  <tr><th>#</th><th>Db ID</th><th>বন্ড নম্বর</th><th>সিরিজ</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr>
+                </thead>
+                <tbody v-if="pg.totalItems > 0">
+                  <tr v-for="(b, idx) in pg.items" :key="b.id">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td><strong>{{ b.bondDbId }}</strong></td>
+                    <td>{{ b.bondSerialNumber }}</td>
+                    <td>{{ b.bondSerialNumberSequence }}</td>
+                    <td>
+                      <span class="badge-status badge-active" v-if="b.bondIsActive">Active</span>
+                      <span class="badge-status badge-won" v-else-if="b.bondIsGotPrize">Won</span>
+                      <span class="badge-status badge-rejected" v-else-if="b.bondRejectReason" :title="b.bondRejectReason">রিজেক্ট</span>
+                      <span class="badge-status badge-inactive" v-else>Inactive</span>
+                    </td>
+                    <td>
+                      <button class="btn btn-sm btn-outline-info me-1" @click="showBondDetail(b)">বিস্তারিত</button>
+                      <button class="btn btn-sm btn-outline-primary me-1" @click="editBond(b)" v-if="b.bondIsActive">এডিট</button>
+                      <button class="btn btn-sm btn-outline-warning me-1" @click="showRejectBondModal(b)" v-if="b.bondIsActive">রিজেক্ট</button>
+                      <button class="btn btn-sm btn-outline-danger" @click="deleteBond(b)" v-if="b.bondIsActive">ডিলিট</button>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
+                  <tr><td colspan="6" class="text-center text-muted py-3">{{ tableState.bonds.search ? 'কোন ফলাফল পাওয়া যায়নি' : 'কোন বন্ড নেই। নতুন বন্ড যোগ করুন।' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.bonds.perPage" style="width:auto">
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+                <span class="ms-1 small text-muted">প্রতি পৃষ্ঠা</span>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item" :class="{disabled: tableState.bonds.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.bonds.page = 1">«</a></li>
+                  <li class="page-item" :class="{disabled: tableState.bonds.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.bonds.page = Math.max(1, tableState.bonds.page - 1)">‹</a></li>
+                  <li class="page-item active"><span class="page-link">{{ tableState.bonds.page }} / {{ pg.totalPages }}</span></li>
+                  <li class="page-item" :class="{disabled: tableState.bonds.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.bonds.page = Math.min(pg.totalPages, tableState.bonds.page + 1)">›</a></li>
+                  <li class="page-item" :class="{disabled: tableState.bonds.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.bonds.page = pg.totalPages">»</a></li>
+                </ul>
+              </nav>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================== USER MATCH ==================== -->
+      <div v-if="currentScreen === 'user-match'">
+        <div class="section-card">
+          <h5 class="section-title">ফলাফল যাচাই</h5>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+              <label class="form-label">ড্র নির্বাচন করুন</label>
+              <select class="form-select" v-model="selectedMatchDrawId">
+                <option value="">— ড্র নির্বাচন করুন —</option>
+                <option v-for="d in drawMonthYearList" :key="d.id" :value="d.id">{{ d.drawNumber }} ({{ d.drawMonth }}/{{ d.drawYear }})</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-success w-100" @click="matchAll" :disabled="!selectedMatchDrawId || matchBusy">
+                <span v-if="matchBusy" class="spinner-border spinner-border-sm me-1"></span>
+                সকল বন্ড মেলাও
+              </button>
+            </div>
+          </div>
+
+          <!-- Match Results -->
+          <div v-if="matchResults.length" class="mt-4">
+            <h6 class="fw-bold text-success">🎉 ম্যাচ ফলাফল — {{ matchResults.length }} টি ম্যাচ</h6>
+            <div class="table-responsive">
+              <table class="table">
+                <thead><tr><th>Db ID</th><th>বন্ড নম্বর</th><th>সিরিজ</th><th>প্রাইজ</th><th>টাকা</th></tr></thead>
+                <tbody>
+                  <tr class="match-found" v-for="r in matchResults" :key="r.wonId">
+                    <td><strong>{{ r.wonBondDbId }}</strong></td>
+                    <td>{{ r.wonSerialNumber }}</td>
+                    <td>{{ r.wonSerialNumberSequence }}</td>
+                    <td>{{ r.wonPrizeTier }}</td>
+                    <td class="prize-amount">{{ formatNumber(r.wonPrizeAmount) }} টাকা</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="table-success">
+                    <td colspan="4" class="text-end fw-bold">মোট:</td>
+                    <td class="fw-bold prize-amount">{{ formatNumber(matchTotal) }} টাকা</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wins History -->
+        <div class="section-card" v-if="userWins.length">
+          <h5 class="section-title">পুরস্কারের তালিকা</h5>
+          <template v-for="pg in [getPg(userWins, tableState.wins, ['wonBondDbId','wonSerialNumber','wonPrizeTier','wonMatchDate'])]">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.wins.search" placeholder="অনুসন্ধান...">
+              <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-wins', 'wins')">Excel</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table" id="tbl-wins">
+                <thead><tr><th>#</th><th>Db ID</th><th>বন্ড নম্বর</th><th>প্রাইজ</th><th>টাকা</th><th>তারিখ</th><th>এনক্যাশ</th></tr></thead>
+                <tbody v-if="pg.totalItems > 0">
+                  <tr v-for="(w, idx) in pg.items" :key="w.id">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td><strong>{{ w.wonBondDbId }}</strong></td>
+                    <td>{{ w.wonSerialNumber }}</td>
+                    <td>{{ w.wonPrizeTier }}</td>
+                    <td class="prize-amount">{{ formatNumber(w.wonPrizeAmount) }}</td>
+                    <td>{{ w.wonMatchDate }}</td>
+                    <td>
+                      <span class="badge-status badge-encashed" v-if="w.wonIsEncashed">Encashed {{ w.wonEncashDate }}</span>
+                      <button class="btn btn-sm btn-outline-success" v-else @click="encashWin(w)">এনক্যাশ</button>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
+                  <tr><td colspan="7" class="text-center text-muted py-3">{{ tableState.wins.search ? 'কোন ফলাফল পাওয়া যায়নি' : 'কোন জয় নেই' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.wins.perPage" style="width:auto">
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+                <span class="ms-1 small text-muted">প্রতি পৃষ্ঠা</span>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item" :class="{disabled: tableState.wins.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.wins.page = 1">«</a></li>
+                  <li class="page-item" :class="{disabled: tableState.wins.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.wins.page = Math.max(1, tableState.wins.page - 1)">‹</a></li>
+                  <li class="page-item active"><span class="page-link">{{ tableState.wins.page }} / {{ pg.totalPages }}</span></li>
+                  <li class="page-item" :class="{disabled: tableState.wins.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.wins.page = Math.min(pg.totalPages, tableState.wins.page + 1)">›</a></li>
+                  <li class="page-item" :class="{disabled: tableState.wins.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.wins.page = pg.totalPages">»</a></li>
+                </ul>
+              </nav>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================== PENDING DRILLDOWN (Level 1) ==================== -->
+      <div v-if="currentScreen === 'pending-drilldown'">
+        <div class="section-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="section-title mb-0">পেন্ডিং ড্র সমূহ</h5>
+            <button class="btn btn-outline-secondary btn-sm" @click="goToDashboard">← ফিরে যান</button>
+          </div>
+          <template v-for="pg in [getPg(pendingDraws, tableState.pendingDraws, ['drawNumber','drawMonth','drawYear'])]">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.pendingDraws.search" placeholder="অনুসন্ধান...">
+              <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-pending', 'pending-draws')">Excel</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover" id="tbl-pending">
+                <thead>
+                  <tr><th>#</th><th>ড্র</th><th>মাস/বছর</th><th>মোট ড্র নম্বর</th><th>মোট বন্ড</th><th>পেন্ডিং</th><th></th></tr>
+                </thead>
+                <tbody v-if="pg.totalItems > 0">
+                  <tr v-for="(d, idx) in pg.items" :key="d.id">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td>{{ d.drawNumber }}</td>
+                    <td>{{ d.drawMonth }}/{{ d.drawYear }}</td>
+                    <td>{{ d.totalDrawCount }}</td>
+                    <td>{{ d.totalBondCount }}</td>
+                    <td>
+                      <span class="badge" :class="d.pendingCount ? 'bg-warning text-dark' : 'bg-success'">{{ d.pendingCount }}</span>
+                    </td>
+                    <td>
+                      <button class="btn btn-sm btn-outline-primary" @click="showPendingDetails(d)">বিস্তারিত</button>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
+                  <tr><td colspan="7" class="text-center text-muted py-3">{{ tableState.pendingDraws.search ? 'কোন ফলাফল পাওয়া যায়নি' : 'কোন ডাটা নেই' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.pendingDraws.perPage" style="width:auto">
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+                <span class="ms-1 small text-muted">প্রতি পৃষ্ঠা</span>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item" :class="{disabled: tableState.pendingDraws.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.pendingDraws.page = 1">«</a></li>
+                  <li class="page-item" :class="{disabled: tableState.pendingDraws.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.pendingDraws.page = Math.max(1, tableState.pendingDraws.page - 1)">‹</a></li>
+                  <li class="page-item active"><span class="page-link">{{ tableState.pendingDraws.page }} / {{ pg.totalPages }}</span></li>
+                  <li class="page-item" :class="{disabled: tableState.pendingDraws.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.pendingDraws.page = Math.min(pg.totalPages, tableState.pendingDraws.page + 1)">›</a></li>
+                  <li class="page-item" :class="{disabled: tableState.pendingDraws.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.pendingDraws.page = pg.totalPages">»</a></li>
+                </ul>
+              </nav>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================== PENDING DETAILS (Level 2) ==================== -->
+      <div v-if="currentScreen === 'pending-details'">
+        <div class="section-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h5 class="section-title mb-1">{{ pendingDetailDraw.drawNumber }}</h5>
+              <small class="text-muted">{{ pendingDetailDraw.drawMonth }}/{{ pendingDetailDraw.drawYear }}</small>
+            </div>
+            <button class="btn btn-outline-secondary btn-sm" @click="currentScreen='pending-drilldown'">← ফিরে যান</button>
+          </div>
+          <template v-for="pg in [getPg(pendingDetailBonds, tableState.pendingDetails, ['bondDbId','bondSerialNumber','bondLabelBankName'])]">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.pendingDetails.search" placeholder="অনুসন্ধান...">
+              <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-pending-detail', 'pending-details')">Excel</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table" id="tbl-pending-detail">
+                <thead><tr><th>#</th><th>Db ID</th><th>বন্ড নম্বর</th><th>সিরিজ</th><th>ব্যাংক</th><th>স্ট্যাটাস</th></tr></thead>
+                <tbody v-if="pg.totalItems > 0">
+                  <tr v-for="(b, idx) in pg.items" :key="b.id">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td><strong>{{ b.bondDbId }}</strong></td>
+                    <td>{{ b.bondSerialNumber }}</td>
+                    <td>{{ b.bondSerialNumberSequence }}</td>
+                    <td>{{ b.bondLabelBankName }}</td>
+                    <td>
+                      <span class="draw-done" v-if="b.drawDone">✓ Done</span>
+                      <span class="draw-pending" v-else>✗ Pending</span>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
+                  <tr><td colspan="6" class="text-center text-muted py-3">{{ tableState.pendingDetails.search ? 'কোন ফলাফল পাওয়া যায়নি' : 'কোন ডাটা নেই' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.pendingDetails.perPage" style="width:auto">
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+                <span class="ms-1 small text-muted">প্রতি পৃষ্ঠা</span>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item" :class="{disabled: tableState.pendingDetails.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.pendingDetails.page = 1">«</a></li>
+                  <li class="page-item" :class="{disabled: tableState.pendingDetails.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.pendingDetails.page = Math.max(1, tableState.pendingDetails.page - 1)">‹</a></li>
+                  <li class="page-item active"><span class="page-link">{{ tableState.pendingDetails.page }} / {{ pg.totalPages }}</span></li>
+                  <li class="page-item" :class="{disabled: tableState.pendingDetails.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.pendingDetails.page = Math.min(pg.totalPages, tableState.pendingDetails.page + 1)">›</a></li>
+                  <li class="page-item" :class="{disabled: tableState.pendingDetails.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.pendingDetails.page = pg.totalPages">»</a></li>
+                </ul>
+              </nav>
+            </div>
+          </template>
+        </div>
+      </div>
+
+    </div><!-- /.container-fluid -->
+      </div><!-- /.main-content -->
+    </div><!-- /.app-layout -->
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Add/Edit User Modal -->
+  <div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ userForm.isEdit ? 'ইউজার এডিট' : 'নতুন ইউজার' }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">ব্যবহারকারীর নাম *</label>
+            <input class="form-control" v-model="userForm.userName" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">পাসওয়ার্ড *</label>
+            <input type="password" class="form-control" v-model="userForm.userPassword" :required="!userForm.isEdit">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">ইমেইল</label>
+            <input type="email" class="form-control" v-model="userForm.userEmail">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">রোল</label>
+            <select class="form-select" v-model.number="userForm.userIsAdmin">
+              <option :value="1">Admin</option>
+              <option :value="0">General</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">বাতিল</button>
+          <button class="btn btn-success" @click="saveUser" :disabled="userBusy">
+            <span v-if="userBusy" class="spinner-border spinner-border-sm me-1"></span>
+            {{ userForm.isEdit ? 'আপডেট' : 'তৈরি করুন' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Draw Modal -->
+  <div class="modal fade" id="drawModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ drawForm.isEdit ? 'ড্র প্রকাশ এডিট' : 'নতুন ড্র প্রকাশ' }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">ড্র নাম্বার (যেমন: ৯৮ তম)</label>
+            <input class="form-control" v-model="drawForm.drawNumber">
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">মাস</label>
+              <select class="form-select" v-model="drawForm.drawMonth">
+                <option value="">—</option>
+                <option v-for="m in bengaliMonths" :value="m">{{ m }}</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">বছর</label>
+              <select class="form-select" v-model="drawForm.drawYear">
+                <option value="">—</option>
+                <option v-for="y in yearOptions" :value="y">{{ y }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="row g-2 mt-2">
+            <div class="col-6">
+              <label class="form-label">প্রকাশের তারিখ</label>
+              <input type="date" class="form-control" v-model="drawForm.drawPublishDate">
+            </div>
+            <div class="col-6">
+              <label class="form-label">মেয়াদ (স্বয়ংক্রিয়)</label>
+              <input class="form-control" :value="drawForm.drawExpireDate" disabled>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">বাতিল</button>
+          <button class="btn btn-success" @click="saveDraw" :disabled="drawBusy">
+            <span v-if="drawBusy" class="spinner-border spinner-border-sm me-1"></span>
+            {{ drawForm.isEdit ? 'আপডেট' : 'তৈরি করুন' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reject Bond Modal -->
+  <div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">বন্ড রিজেক্ট</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted mb-3">বন্ড <strong>{{ rejectFormBond ? rejectFormBond.bondDbId : '' }}</strong> রিজেক্ট করার কারণ লিখুন:</p>
+          <div class="mb-3">
+            <textarea class="form-control" rows="3" v-model="rejectFormReason" placeholder="রিজেক্টের কারণ..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">বাতিল</button>
+          <button class="btn btn-danger" @click="confirmRejectBond" :disabled="!rejectFormReason.trim()">রিজেক্ট</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Bond Modal -->
+  <div class="modal fade" id="bondModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ bondForm.isEdit ? 'বন্ড এডিট' : 'নতুন বন্ড' }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">বন্ড নম্বর</label>
+            <input class="form-control" v-model="bondForm.bondSerialNumber" placeholder="94048576">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label">সিরিজের প্রথম অক্ষর</label>
+              <select class="form-select" v-model="bondForm.bondSeriesFirst">
+                <option value="">—</option>
+                <option v-for="s in bondSeriesFirstList" :value="s">{{ s }}</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">সিরিজের দ্বিতীয় অক্ষর</label>
+              <select class="form-select" v-model="bondForm.bondSeriesSecond">
+                <option value="">—</option>
+                <option v-for="s in bondSeriesSecondList" :value="s">{{ s }}</option>
+              </select>
+            </div>
+          </div>
+          <hr class="my-3">
+          <h6 class="fw-bold mb-3">বন্ডের সিলের বিবরণ</h6>
+          <div class="row g-2 mb-3">
+            <div class="col-4">
+              <label class="form-label">দিন</label>
+              <select class="form-select" v-model="bondForm.bondLabelDay">
+                <option value="">—</option>
+                <option v-for="d in bengaliDays" :value="d">{{ d }}</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label">মাস</label>
+              <select class="form-select" v-model="bondForm.bondLabelMonth">
+                <option value="">—</option>
+                <option v-for="m in bengaliMonths" :value="m">{{ m }}</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label">বছর</label>
+              <select class="form-select" v-model="bondForm.bondLabelYear">
+                <option value="">—</option>
+                <option v-for="y in bengaliYears" :value="y">{{ y }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">ব্যাংকের নাম</label>
+            <input class="form-control" v-model="bondForm.bondLabelBankName" placeholder="সোনালী ব্যাংক">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">লোকেশন</label>
+            <select class="form-select" v-model="bondForm.bondLabelBankLocation" @change="onLocationInput">
+              <option value="">— নির্বাচন করুন —</option>
+              <option v-for="loc in bondLocationsList" :value="loc">{{ loc }}</option>
+            </select>
+            <small class="text-muted">bondDbId স্বয়ংক্রিয়: {{ bondFormAutoDbId }}</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">মালিকের নাম</label>
+            <input class="form-control" v-model="bondForm.bondOwnerName" placeholder="মালিকের নাম">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">বাতিল</button>
+          <button class="btn btn-success" @click="saveBond" :disabled="bondBusy">
+            <span v-if="bondBusy" class="spinner-border spinner-border-sm me-1"></span>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bond Detail Modal -->
+  <div class="modal fade" id="bondDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">বন্ড বিস্তারিত — {{ bondDetail ? bondDetail.bondDbId : '' }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-0">
+          <div class="bond-template-wrapper" v-if="bondDetail">
+            <img src="sample_prizebond.png" alt="Prize Bond Template" class="bond-template-img">
+            <!-- Bond Number -->
+            <div class="bond-overlay bond-number">{{ bondDetail.bondSerialNumber }}</div>
+            <div class="bond-overlay bond-number2">{{ bondDetail.bondSerialNumber }}</div>
+            <!-- Series -->
+            <div class="bond-overlay bond-series">{{ bondDetail.bondSerialNumberSequence }}</div>
+            <div class="bond-overlay bond-series2">{{ bondDetail.bondSerialNumberSequence }}</div>
+            <div class="bond-overlay bond-series3">{{ bondDetail.bondSerialNumberSequence }}</div>
+            <!-- Blue Seal -->
+            <div class="bond-overlay bond-seal">
+              <div class="bond-seal-inner">
+                <div class="seal-ring">
+                  <div class="seal-text-top">BANGLADESH BANK</div>
+                  <div class="seal-text-bottom">100 TAKA</div>
+                  <div class="seal-center">{{ bondDetail.bondSerialNumber }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- Day -->
+            <div class="bond-overlay bond-day">{{ bondDetail.bondLabelDay }}</div>
+            <!-- Month -->
+            <div class="bond-overlay bond-month">{{ bondDetail.bondLabelMonth }}</div>
+            <!-- Year -->
+            <div class="bond-overlay bond-year">{{ bondDetail.bondLabelYear }}</div>
+            <!-- Bank Name -->
+            <div class="bond-overlay bond-bank">{{ bondDetail.bondLabelBankName }}</div>
+            <!-- Location -->
+            <div class="bond-overlay bond-location">{{ bondDetail.bondLabelBankLocation }}</div>
+            <!-- Owner Name -->
+            <div class="bond-overlay bond-owner">{{ bondDetail.bondOwnerName }}</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">বন্ধ করুন</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Scripts (Local) -->
+<script src="js/lib/vue.min.js?v=2"></script>
+<script src="js/lib/firebase-app-compat.js?v=2"></script>
+<script src="js/lib/firebase-firestore-compat.js?v=2"></script>
+<script src="js/lib/pdf.min.js?v=2"></script>
+<script src="js/lib/bootstrap.bundle.min.js?v=2"></script>
+<script src="js/lib/xlsx.full.min.js?v=2"></script>
+<script src="js/lib/sweetalert2.min.js?v=2"></script>
+<script src="js/firebase-config.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
+</body>
+</html>
