@@ -29,32 +29,29 @@ pageReady(function () {
         var winPromise = db.collection(CURL.userBonds)
           .where('bondUserId', '==', userId).where('bondIsGotPrize', '==', 1).get();
         var drawPromise = db.collection(CURL.drawMonthYear).get();
-        var allBondsPromise = db.collection(CURL.userBonds)
-          .where('bondUserId', '==', userId).get();
         var historyPromise = db.collection(CURL.drawBondMatchingHistory).get();
 
-        withLoading(Promise.all([activePromise, winPromise, drawPromise, allBondsPromise, historyPromise]), LABELS.general.dashboard.loading)
+        withLoading(Promise.all([activePromise, winPromise, drawPromise, historyPromise]), LABELS.general.dashboard.loading)
           .then(function (results) {
             self.dashboard.activeBonds = results[0].size;
             self.dashboard.totalWins = results[1].size;
             var draws = results[2];
-            var allBonds = results[3];
-            var allHistory = results[4];
+            var allHistory = results[3];
             var pendingCount = 0;
-            var bondsList = [];
-            allBonds.forEach(function (doc) { bondsList.push(doc.id); });
-            var totalBonds = bondsList.length;
+            var activeBondsList = [];
+            results[0].forEach(function (doc) { activeBondsList.push(doc.id); });
+            var totalActiveBonds = activeBondsList.length;
 
             draws.forEach(function (dDoc) {
               var drawId = dDoc.id;
               var matchedCount = 0;
               allHistory.forEach(function (hDoc) {
                 var h = hDoc.data();
-                if (h.historyDrawMonthYearId === drawId && bondsList.indexOf(h.historyUserBondsId) >= 0) {
+                if (h.historyDrawMonthYearId === drawId && activeBondsList.indexOf(h.historyUserBondsId) >= 0) {
                   matchedCount++;
                 }
               });
-              if (matchedCount < totalBonds) pendingCount++;
+              if (matchedCount < totalActiveBonds) pendingCount++;
             });
 
             self.dashboard.pendingCount = pendingCount;

@@ -38,10 +38,10 @@
           <h6 class="fw-bold text-success">{{ labels.matchResult }} {{ matchResults.length }} {{ labels.matchCount }}</h6>
           <div class="table-responsive">
             <table class="table">
-              <thead><tr><th>{{ labels.colDbId }}</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colPrize }}</th><th>{{ labels.colAmount }}</th></tr></thead>
+              <thead><tr><th>ড্র</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colPrize }}</th><th>{{ labels.colAmount }}</th></tr></thead>
               <tbody>
                 <tr class="match-found" v-for="r in matchResults" :key="r.wonId">
-                  <td><strong>{{ r.wonBondDbId }}</strong></td>
+                  <td><strong>{{ r.wonDrawNumber }}</strong></td>
                   <td>{{ r.wonSerialNumber }}</td>
                   <td>{{ r.wonSerialNumberSequence }}</td>
                   <td>{{ r.wonPrizeTier }}</td>
@@ -74,11 +74,11 @@
           </div>
           <div class="table-responsive">
             <table class="table" id="tbl-wins">
-              <thead><tr><th>#</th><th>{{ labels.colDbId }}</th><th>{{ labels.colNumber }}</th><th>{{ labels.colPrize }}</th><th>{{ labels.colAmount }}</th><th>{{ labels.colDate }}</th><th>{{ labels.colEncash }}</th></tr></thead>
+              <thead><tr><th>#</th><th>ড্র</th><th>{{ labels.colNumber }}</th><th>{{ labels.colPrize }}</th><th>{{ labels.colAmount }}</th><th>{{ labels.colDate }}</th><th>{{ labels.colEncash }}</th></tr></thead>
               <tbody v-if="pg.totalItems > 0">
                 <tr v-for="(w, idx) in pg.items" :key="w.id">
                   <td>{{ pg.startIndex + idx }}</td>
-                  <td><strong>{{ w.wonBondDbId }}</strong></td>
+                  <td><strong>{{ w.wonDrawNumberDisplay }}</strong></td>
                   <td>{{ w.wonSerialNumber }}</td>
                   <td>{{ w.wonPrizeTier }}</td>
                   <td class="prize-amount">{{ formatNumber(w.wonPrizeAmount) }}</td>

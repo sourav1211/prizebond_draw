@@ -24,7 +24,7 @@
           </div>
           <button class="btn btn-outline-secondary btn-sm" onclick="window.location.href='pending-drilldown.html'">{{ LABELS.default.back }}</button>
         </div>
-        <template v-for="pg in [getPg(bonds, tableState, ['bondDbId','bondSerialNumber','bondLabelBankName'])]">
+        <template v-for="pg in [getPg(bonds, tableState, ['bondSerialNumber','bondSerialNumberSequence'])]">
           <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
               <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.search" :placeholder="LABELS.default.search">
@@ -37,14 +37,12 @@
           </div>
           <div class="table-responsive">
             <table class="table" id="tbl-pending-detail">
-              <thead><tr><th>#</th><th>{{ labels.colDbId }}</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colBank }}</th><th>{{ labels.colStatus }}</th></tr></thead>
+              <thead><tr><th>#</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colStatus }}</th></tr></thead>
               <tbody v-if="pg.totalItems > 0">
                 <tr v-for="(b, idx) in pg.items" :key="b.id">
                   <td>{{ pg.startIndex + idx }}</td>
-                  <td><strong>{{ b.bondDbId }}</strong></td>
                   <td>{{ b.bondSerialNumber }}</td>
                   <td>{{ b.bondSerialNumberSequence }}</td>
-                  <td>{{ b.bondLabelBankName }}</td>
                   <td>
                     <span class="draw-done" v-if="b.drawDone">{{ labels.done }}</span>
                     <span class="draw-pending" v-else>{{ labels.pending }}</span>
@@ -52,7 +50,7 @@
                 </tr>
               </tbody>
               <tbody v-else>
-                <tr><td colspan="6" class="text-center text-muted py-3">{{ tableState.search ? LABELS.default.noResult : labels.noData }}</td></tr>
+                <tr><td colspan="4" class="text-center text-muted py-3">{{ tableState.search ? LABELS.default.noResult : labels.noData }}</td></tr>
               </tbody>
             </table>
           </div>

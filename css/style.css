@@ -581,7 +581,7 @@ html, body {
 
 .bond-series {
   top: 27%;
-  left: 21%;
+  left: 28%;
   transform: translateX(-50%);
   font-size: clamp(0.8rem, 1.5vw, 1.6rem);
   font-weight: 600;
@@ -589,7 +589,7 @@ html, body {
 }
 .bond-series2 {
   top: 85%;
-  left: 75%;
+  left: 81%;
   transform: translateX(-50%);
   font-size: clamp(0.8rem, 1.5vw, 1.6rem);
   font-weight: 600;

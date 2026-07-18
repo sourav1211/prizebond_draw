@@ -35,7 +35,7 @@
           <div class="table-responsive">
             <table class="table table-hover" id="tbl-bonds">
               <thead>
-                <tr><th>#</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colStatus }}</th><th>নিবন্ধন তারিখ</th><th>{{ labels.colAction }}</th></tr>
+                <tr><th>#</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>নিবন্ধন তারিখ</th><th>{{ labels.colStatus }}</th><th>{{ labels.colAction }}</th></tr>
               </thead>
               <tbody v-if="pg.totalItems > 0">
                 <tr v-for="(b, idx) in pg.items" :key="b.id">
@@ -86,20 +86,20 @@
             </div>
             <div class="modal-body">
               <div class="mb-3">
-                <label class="form-label">{{ labels.fieldBondNumber }}</label>
-                <input class="form-control" v-model="bondForm.bondSerialNumber" placeholder="94048576">
+                <label class="form-label">{{ labels.fieldBondNumber }} <span class="text-danger">*</span></label>
+                <input class="form-control" v-model="bondForm.bondSerialNumber" placeholder="94048576" required>
               </div>
               <div class="row g-2 mb-3">
                 <div class="col-6">
-                  <label class="form-label">{{ labels.fieldSeriesFirst }}</label>
-                  <select class="form-select" v-model="bondForm.bondSeriesFirst">
+                  <label class="form-label">{{ labels.fieldSeriesFirst }} <span class="text-danger">*</span></label>
+                  <select class="form-select" v-model="bondForm.bondSeriesFirst" required>
                     <option value="">—</option>
                     <option v-for="s in bondSeriesFirstList" :value="s">{{ s }}</option>
                   </select>
                 </div>
                 <div class="col-6">
-                  <label class="form-label">{{ labels.fieldSeriesSecond }}</label>
-                  <select class="form-select" v-model="bondForm.bondSeriesSecond">
+                  <label class="form-label">{{ labels.fieldSeriesSecond }} <span class="text-danger">*</span></label>
+                  <select class="form-select" v-model="bondForm.bondSeriesSecond" required>
                     <option value="">—</option>
                     <option v-for="s in bondSeriesSecondList" :value="s">{{ s }}</option>
                   </select>
@@ -206,32 +206,32 @@
         <div class="modal-dialog modal-xl modal-dialog-centered">
           <div class="modal-content">
             <div class="modal-header">
-              <h5 class="modal-title">{{ labels.btnDetail }} — {{ bondDetail ? bondDetail.bondDbId : '' }}</h5>
+              <h5 class="modal-title">{{ labels.btnDetail }} — {{ bondDetail ? bondDetail.bondSerialNumber : '' }}</h5>
               <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-0">
               <div class="bond-template-wrapper" v-if="bondDetail">
                 <img src="../sample_prizebond.png" alt="Prize Bond Template" class="bond-template-img">
-                <div class="bond-overlay bond-number">{{ bondDetail.bondSerialNumber }}</div>
-                <div class="bond-overlay bond-number2">{{ bondDetail.bondSerialNumber }}</div>
-                <div class="bond-overlay bond-series">{{ bondDetail.bondSerialNumberSequence }}</div>
-                <div class="bond-overlay bond-series2">{{ bondDetail.bondSerialNumberSequence }}</div>
+<!--                <div class="bond-overlay bond-number">{{ bondDetail.bondSerialNumber }}</div>-->
+<!--                <div class="bond-overlay bond-number2">{{ bondDetail.bondSerialNumber }}</div>-->
+                <div class="bond-overlay bond-series">{{ bondDetail.bondSerialNumberSequence }} {{ bondDetail.bondSerialNumber }}</div>
+                <div class="bond-overlay bond-series2">{{ bondDetail.bondSerialNumberSequence }} {{ bondDetail.bondSerialNumber }}</div>
                 <div class="bond-overlay bond-series3">{{ bondDetail.bondSerialNumberSequence }}</div>
-                <div class="bond-overlay bond-seal">
-                  <div class="bond-seal-inner">
-                    <div class="seal-ring">
-                      <div class="seal-text-top">BANGLADESH BANK</div>
-                      <div class="seal-text-bottom">100 TAKA</div>
-                      <div class="seal-center">{{ bondDetail.bondSerialNumber }}</div>
-                    </div>
-                  </div>
-                </div>
-                <div class="bond-overlay bond-day">{{ bondDetail.bondLabelDay }}</div>
-                <div class="bond-overlay bond-month">{{ bondDetail.bondLabelMonth }}</div>
-                <div class="bond-overlay bond-year">{{ bondDetail.bondLabelYear }}</div>
-                <div class="bond-overlay bond-bank">{{ bondDetail.bondLabelBankName }}</div>
-                <div class="bond-overlay bond-location">{{ bondDetail.bondLabelBankLocation }}</div>
-                <div class="bond-overlay bond-owner">{{ bondDetail.bondOwnerName }}</div>
+<!--                <div class="bond-overlay bond-seal">-->
+<!--                  <div class="bond-seal-inner">-->
+<!--                    <div class="seal-ring">-->
+<!--                      <div class="seal-text-top">BANGLADESH BANK</div>-->
+<!--                      <div class="seal-text-bottom">100 TAKA</div>-->
+<!--                      <div class="seal-center">{{ bondDetail.bondSerialNumber }}</div>-->
+<!--                    </div>-->
+<!--                  </div>-->
+<!--                </div>-->
+<!--                <div class="bond-overlay bond-day">{{ bondDetail.bondLabelDay }}</div>-->
+<!--                <div class="bond-overlay bond-month">{{ bondDetail.bondLabelMonth }}</div>-->
+<!--                <div class="bond-overlay bond-year">{{ bondDetail.bondLabelYear }}</div>-->
+<!--                <div class="bond-overlay bond-bank">{{ bondDetail.bondLabelBankName }}</div>-->
+<!--                <div class="bond-overlay bond-location">{{ bondDetail.bondLabelBankLocation }}</div>-->
+<!--                <div class="bond-overlay bond-owner">{{ bondDetail.bondOwnerName }}</div>-->
               </div>
             </div>
             <div class="modal-footer">

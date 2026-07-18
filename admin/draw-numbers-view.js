@@ -1,7 +1,3 @@
-// =======================================================
-// Admin Draw Numbers View — Vue.js 2
-// =======================================================
-
 pageReady(function () {
   var drawNumbersView = new Vue({
     el: '#pageApp',
@@ -10,7 +6,10 @@ pageReady(function () {
         labels: LABELS.admin.viewNumbers,
         selectedDraw: {},
         numbers: [],
-        tableState: { page: 1, search: '', perPage: 25 }
+        tableState: { page: 1, search: '', perPage: 25 },
+        editForm: { drawSerialNumber: '', drawSerialNumberSeries: '', drawPrizeTier: '', drawAmount: 0 },
+        editId: null,
+        editBusy: false
       };
     },
     mounted: function () {
@@ -42,6 +41,50 @@ pageReady(function () {
     methods: {
       goToAddNumbers: function () {
         window.location.href = 'draw-numbers.html?drawId=' + this.selectedDraw.id;
+      },
+      editNumber: function (item) {
+        this.editForm = {
+          drawSerialNumber: item.drawSerialNumber || '',
+          drawSerialNumberSeries: item.drawSerialNumberSeries || '',
+          drawPrizeTier: item.drawPrizeTier || '',
+          drawAmount: item.drawAmount || 0
+        };
+        this.editId = item.id;
+        var el = document.getElementById('editNumberModal');
+        var modal = new bootstrap.Modal(el);
+        modal.show();
+      },
+      saveEditNumber: function () {
+        var self = this;
+        if (!self.editForm.drawSerialNumber) { alert('সিরিয়াল নম্বর প্রয়োজন'); return; }
+        self.editBusy = true;
+        var user = getSession();
+        var now = new Date();
+        var h = now.getHours(), ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        var dateStr = ('0'+now.getDate()).slice(-2) + '-' + ('0'+(now.getMonth()+1)).slice(-2) + '-' + now.getFullYear() + ' ' + h + ':' + ('0'+now.getMinutes()).slice(-2) + ' ' + ampm;
+        withLoading(db.collection(CURL.drawNumbers).doc(self.editId).update({
+          drawSerialNumber: self.editForm.drawSerialNumber,
+          drawSerialNumberSeries: self.editForm.drawSerialNumberSeries || '',
+          drawPrizeTier: self.editForm.drawPrizeTier,
+          drawAmount: Number(self.editForm.drawAmount) || 0,
+          drawUpdateDate: dateStr,
+          drawUpdateBy: user ? (user.userFullName || user.userName) : ''
+        }), 'আপডেট হচ্ছে...')
+          .then(function () {
+            self.editBusy = false;
+            closeModal('editNumberModal');
+            // Update local array
+            var found = self.numbers.find(function (n) { return n.id === self.editId; });
+            if (found) {
+              found.drawSerialNumber = self.editForm.drawSerialNumber;
+              found.drawSerialNumberSeries = self.editForm.drawSerialNumberSeries || '';
+              found.drawPrizeTier = self.editForm.drawPrizeTier;
+              found.drawAmount = Number(self.editForm.drawAmount) || 0;
+            }
+            Swal.fire({ icon: 'success', title: 'আপডেট করা হয়েছে', confirmButtonText: 'OK' });
+          })
+          .catch(function (err) { self.editBusy = false; alert('Error: ' + err.message); });
       }
     }
   });

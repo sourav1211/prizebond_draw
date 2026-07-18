@@ -176,7 +176,8 @@ var LABELS = {
       rejectBtn: 'রিজেক্ট',
       successReject: 'বন্ড রিজেক্ট করা হয়েছে',
       confirmDelete: 'ডিলিট করবেন?',
-      fillAll: 'সব ফিল্ড পূরণ করুন'
+      fillAll: 'সব ফিল্ড পূরণ করুন',
+      duplicateSerial: 'এই বন্ড নম্বর ইতিমধ্যে বিদ্যমান'
     },
     match: {
       title: 'ফলাফল যাচাই',
@@ -194,7 +195,7 @@ var LABELS = {
       noMatch: 'কোন ফলাফল মিলিত পাওয়া যায়নি।',
       allMatched: 'সকল বন্ড ইতিমধ্যে ফলাফল যাচাই হয়ে গেছে।',
       winsTitle: 'পুরস্কারের তালিকা',
-      colDate: 'তারিখ',
+      colDate: 'ড্র যাচাই তারিখ',
       colEncash: 'এনক্যাশ',
       btnEncash: 'এনক্যাশ',
       confirmEncash: 'পুরস্কার এনক্যাশ করবেন?',

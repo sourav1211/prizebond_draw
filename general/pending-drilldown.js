@@ -39,7 +39,7 @@ pageReady(function () {
             });
 
             var bonds = [];
-            results[1].forEach(function (doc) { var d = doc.data(); d.id = doc.id; bonds.push(d); });
+            results[1].forEach(function (doc) { var d = doc.data(); if (d.bondIsActive == 1) { d.id = doc.id; bonds.push(d); } });
 
             var allHistory = [];
             results[2].forEach(function (doc) { allHistory.push(doc.data()); });

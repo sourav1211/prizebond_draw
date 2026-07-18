@@ -22,7 +22,7 @@ pageReady(function () {
       if (drawId) {
         var userId = self.currentUser.id;
         var drawPromise = db.collection(CURL.drawMonthYear).doc(drawId).get();
-        var bondsPromise = db.collection(CURL.userBonds).where('bondUserId', '==', userId).get();
+        var bondsPromise = db.collection(CURL.userBonds).where('bondUserId', '==', userId).where('bondIsActive', '==', 1).get();
 
         withLoading(Promise.all([drawPromise, bondsPromise]), 'লোড হচ্ছে...')
           .then(function (results) {

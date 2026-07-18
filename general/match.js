@@ -30,8 +30,9 @@ pageReady(function () {
         var dPromise = db.collection(CURL.drawMonthYear).get();
         var wPromise = db.collection(CURL.bondWonDetails)
           .where('wonUserId', '==', self.currentUser.id).get();
+        var dnPromise = db.collection(CURL.drawNumbers).get();
 
-        withLoading(Promise.all([dPromise, wPromise]), LABELS.general.match.loading)
+        withLoading(Promise.all([dPromise, wPromise, dnPromise]), LABELS.general.match.loading)
           .then(function (results) {
             self.draws = [];
             results[0].forEach(function (doc) {
@@ -44,10 +45,20 @@ pageReady(function () {
               if (yearDiff !== 0) return yearDiff;
               return (b.drawMonth || '').localeCompare(a.drawMonth || '');
             });
+
+            var dnMap = {};
+            results[2].forEach(function (doc) {
+              var d = doc.data();
+              dnMap[doc.id] = d.drawMonthYearId;
+            });
+            var drawNumMap = {};
+            self.draws.forEach(function (d) { drawNumMap[d.id] = d.drawNumber; });
+
             self.wins = [];
             results[1].forEach(function (doc) {
               var d = doc.data();
               d.id = doc.id;
+              d.wonDrawNumberDisplay = d.wonDrawNumber || drawNumMap[dnMap[d.wonDrawNumbersId]] || d.wonBondDbId || '—';
               self.wins.push(d);
             });
             self.wins.sort(function (a, b) { return (b.wonMatchDate || '').localeCompare(a.wonMatchDate || ''); });
@@ -90,6 +101,14 @@ pageReady(function () {
               return;
             }
 
+            var selectedDrawObj = self.draws.find(function (d) { return d.id === self.selectedMatchDrawId; });
+            var drawNumber = selectedDrawObj ? selectedDrawObj.drawNumber : '';
+
+            var now = new Date();
+            var hh = now.getHours(), ampm = hh >= 12 ? 'PM' : 'AM';
+            hh = hh % 12 || 12;
+            var fullTs = ('0'+now.getDate()).slice(-2) + '-' + ('0'+(now.getMonth()+1)).slice(-2) + '-' + now.getFullYear() + ' ' + hh + ':' + ('0'+now.getMinutes()).slice(-2) + ' ' + ampm;
+
             var drawLookup = {};
             drawNumbers.forEach(function (d) { drawLookup[d.drawSerialNumber] = d; });
 
@@ -100,7 +119,8 @@ pageReady(function () {
               var matchedDraw = drawLookup[bond.bondSerialNumber];
               if (matchedDraw) {
                 winsData.push({
-                  wonBondDbId: bond.bondDbId, wonSerialNumber: bond.bondSerialNumber,
+                  wonBondDbId: bond.bondDbId, wonDrawNumber: drawNumber,
+                  wonSerialNumber: bond.bondSerialNumber,
                   wonSerialNumberSequence: bond.bondSerialNumberSequence,
                   wonPrizeTier: matchedDraw.drawPrizeTier, wonPrizeAmount: matchedDraw.drawAmount
                 });
@@ -108,6 +128,7 @@ pageReady(function () {
                 var wonRef = db.collection(CURL.bondWonDetails).doc();
                 batch.set(wonRef, {
                   wonUserId: userId, wonBondId: bond.id, wonBondDbId: bond.bondDbId,
+                  wonDrawNumber: drawNumber,
                   wonDrawNumbersId: matchedDraw.id, wonSerialNumber: bond.bondSerialNumber,
                   wonSerialNumberSequence: bond.bondSerialNumberSequence, wonPrizeTier: matchedDraw.drawPrizeTier,
                   wonPrizeAmount: Number(matchedDraw.drawAmount) || 0, wonMatchDate: getToday(),
@@ -125,7 +146,7 @@ pageReady(function () {
               var histRef = db.collection(CURL.drawBondMatchingHistory).doc();
               batch.set(histRef, {
                 historyUserBondsId: bond.id, historyDrawMonthYearId: drawId,
-                historyDate: getToday(), historyInsertDate: getToday(), historyInsertBy: userId
+                historyDate: getToday(), historyInsertDate: fullTs, historyInsertBy: userId
               });
             });
 
@@ -137,13 +158,25 @@ pageReady(function () {
             self.matchResults = winsData || [];
             self.matchTotal = (winsData || []).reduce(function (sum, w) { return sum + Number(w.wonPrizeAmount); }, 0);
 
-            return db.collection(CURL.bondWonDetails).where('wonUserId', '==', userId).get();
+            return Promise.all([
+              db.collection(CURL.bondWonDetails).where('wonUserId', '==', userId).get(),
+              db.collection(CURL.drawNumbers).get()
+            ]);
           })
-          .then(function (snap) {
+          .then(function (results) {
+            var dnMap = {};
+            results[1].forEach(function (doc) {
+              var d = doc.data();
+              dnMap[doc.id] = d.drawMonthYearId;
+            });
+            var drawNumMap = {};
+            self.draws.forEach(function (d) { drawNumMap[d.id] = d.drawNumber; });
+
             self.wins = [];
-            snap.forEach(function (doc) {
+            results[0].forEach(function (doc) {
               var d = doc.data();
               d.id = doc.id;
+              d.wonDrawNumberDisplay = d.wonDrawNumber || drawNumMap[dnMap[d.wonDrawNumbersId]] || d.wonBondDbId || '—';
               self.wins.push(d);
             });
             self.wins.sort(function (a, b) { return (b.wonMatchDate || '').localeCompare(a.wonMatchDate || ''); });
@@ -172,13 +205,25 @@ pageReady(function () {
             });
           })
           .then(function () {
-            return db.collection(CURL.bondWonDetails).where('wonUserId', '==', self.currentUser.id).get();
+            return Promise.all([
+              db.collection(CURL.bondWonDetails).where('wonUserId', '==', self.currentUser.id).get(),
+              db.collection(CURL.drawNumbers).get()
+            ]);
           })
-          .then(function (snap) {
+          .then(function (results) {
+            var dnMap = {};
+            results[1].forEach(function (doc) {
+              var d = doc.data();
+              dnMap[doc.id] = d.drawMonthYearId;
+            });
+            var drawNumMap = {};
+            self.draws.forEach(function (d) { drawNumMap[d.id] = d.drawNumber; });
+
             self.wins = [];
-            snap.forEach(function (doc) {
+            results[0].forEach(function (doc) {
               var d = doc.data();
               d.id = doc.id;
+              d.wonDrawNumberDisplay = d.wonDrawNumber || drawNumMap[dnMap[d.wonDrawNumbersId]] || d.wonBondDbId || '—';
               self.wins.push(d);
             });
             self.wins.sort(function (a, b) { return (b.wonMatchDate || '').localeCompare(a.wonMatchDate || ''); });

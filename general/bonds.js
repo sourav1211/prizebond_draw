@@ -57,6 +57,11 @@ pageReady(function () {
     beforeDestroy: function () {
       document.removeEventListener('click', this.handleOutsideClick);
     },
+    watch: {
+      'bondForm.bondSerialNumber': function (val) {
+        this.bondForm.bondSerialNumber = val.replace(/\D/g, '');
+      }
+    },
     computed: {
       filteredBanks: function () {
         var q = (this.bankSearch || '').toLowerCase();
@@ -146,10 +151,36 @@ pageReady(function () {
       },
       saveBond: function () {
         var self = this;
-        if (!self.bondForm.bondSerialNumber) {
-          alert(self.labels.fillAll); return;
+        if (!self.bondForm.bondSerialNumber || !self.bondForm.bondSeriesFirst || !self.bondForm.bondSeriesSecond) {
+          // alert(self.labels.fillAll);
+          Swal.fire({ icon: 'warning', title: self.labels.fillAll, confirmButtonText: 'OK' }); return;
         }
         self.bondBusy = true;
+        // Check duplicate serial number
+        var dupQuery = db.collection(CURL.userBonds)
+          .where('bondUserId', '==', self.currentUser.id)
+          .where('bondSerialNumber', '==', self.bondForm.bondSerialNumber)
+          .get();
+        dupQuery.then(function (dupSnap) {
+          var isDup = false;
+          dupSnap.forEach(function (doc) {
+            if (!self.bondForm.isEdit || doc.id !== self.bondForm.id) isDup = true;
+          });
+          if (isDup) {
+            self.bondBusy = false;
+            Swal.fire({ icon: 'warning', title: self.labels.duplicateSerial, confirmButtonText: 'OK' });
+            // alert(self.labels.duplicateSerial);
+            return;
+          }
+          // continue saving
+          self._doSaveBond();
+        }).catch(function (err) {
+          self.bondBusy = false;
+          alert('Error: ' + err.message);
+        });
+      },
+      _doSaveBond: function () {
+        var self = this;
         var dateStr = self.bondForm.bondLabelDay + ' ' + self.bondForm.bondLabelMonth + ' ' + self.bondForm.bondLabelYear;
         var combinedSeries = (self.bondForm.bondSeriesFirst + ' ' + self.bondForm.bondSeriesSecond).trim();
         // Look up beneficiary name
