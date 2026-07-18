@@ -1,0 +1,39 @@
+<!-- Top Bar -->
+<div class="top-bar">
+  <div class="top-bar-left">
+    <button class="top-bar-toggler" id="sidebarToggler" type="button">☰</button>
+    <span class="top-bar-brand" onclick="window.location.href='/login.html'">🏆 প্রাইজবন্ড</span>
+  </div>
+  <div class="top-bar-right">
+    <span class="text-white-50 me-2 small" id="headerUsername"></span>
+    <span class="badge bg-light text-dark me-2" id="headerAdminBadge" style="display:none">Admin</span>
+    <button class="btn btn-outline-light btn-sm py-0" id="logoutBtn">লগআউট</button>
+  </div>
+</div>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div id="adminMenu" style="display:none">
+      <a class="menu-item" id="menuAdminDashboard" href="/admin/dashboard.html"><span class="menu-icon">🏠</span> ড্যাশবোর্ড</a>
+      <div class="menu-parent" id="menuDrawParent">
+        <span><span class="menu-icon">📋</span> ড্র</span>
+        <span class="menu-arrow open">▶</span>
+      </div>
+      <div class="menu-children" id="menuDrawChildren">
+        <a class="menu-item menu-child" id="menuAdminDraws" href="/admin/draws.html">📅 ড্র প্রকাশের বিবরণী</a>
+        <a class="menu-item menu-child" id="menuAdminDrawNumbers" href="/admin/draw-numbers-list.html">🔢 ড্র নম্বর</a>
+      </div>
+      <a class="menu-item" id="menuAdminUsers" href="/admin/users.html"><span class="menu-icon">👥</span> ইউজার</a>
+    </div>
+    <div id="generalMenu" style="display:none">
+      <a class="menu-item" id="menuGeneralDashboard" href="/general/dashboard.html"><span class="menu-icon">🏠</span> ড্যাশবোর্ড</a>
+      <a class="menu-item" id="menuGeneralBonds" href="/general/bonds.html"><span class="menu-icon">💰</span> আমার বন্ড</a>
+      <a class="menu-item" id="menuGeneralMatch" href="/general/match.html"><span class="menu-icon">🎯</span> ফলাফল যাচাই</a>
+    </div>
+  </div>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Main Content -->
+  <div class="main-content" id="mainContent">
+    <div class="container-fluid py-3" style="max-width:1200px;">

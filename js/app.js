@@ -1190,7 +1190,7 @@ var app = new Vue({
       if (!self.selectedMatchDrawId) return;
       self.matchBusy = true;
       self.loading = true;
-      self.loadingMessage = 'ম্যাচ চলছে...';
+      self.loadingMessage = 'ফলাফল যাচাই চলছে...';
 
       var drawId = self.selectedMatchDrawId;
       var userId = self.currentUser.id;
@@ -1242,7 +1242,7 @@ var app = new Vue({
           if (unmatchedBonds.length === 0) {
             self.loading = false;
             self.matchBusy = false;
-            alert('সকল বন্ড ইতিমধ্যে ম্যাচ হয়ে গেছে।');
+            alert('সকল বন্ড ইতিমধ্যে ফলাফল যাচাই হয়ে গেছে।');
             return;
           }
 
@@ -1337,7 +1337,7 @@ var app = new Vue({
           });
 
           if (self.matchResults.length === 0) {
-            alert('কোন ম্যাচ পাওয়া যায়নি।');
+            alert('কোন ফলাফল যাচাই পাওয়া যায়নি।');
           }
         })
         .catch(function (err) {

@@ -5,13 +5,13 @@
 | **Metadata** | |
 |---|---|
 | **Project Name** | Prize Bond Match System |
-| **Version** | 2.0 |
-| **Date** | 2026-07-09 |
+| **Version** | 3.0 |
+| **Date** | 2026-07-18 |
 | **Prepared By** | System Analyst |
-| **Platform** | Web (Mobile-first, runs on any browser — Android, iOS, Desktop). Accessible via URL or local file. |
-| **Tech Stack** | HTML5, CSS3, Vue.js 2.x, Bootstrap 4/5, Axios, pdf.js — all libraries downloaded locally (no CDN) |
+| **Platform** | Web (Mobile-first, runs on any browser — Android, iOS, Desktop). Accessible via Firebase Hosting URL. |
+| **Tech Stack** | HTML5, CSS3, Vue.js 2.x, Bootstrap 5, pdf.js, SweetAlert2, SheetJS (xlsx) — all libraries downloaded locally (no CDN) |
 | **Data Store** | Firebase Firestore |
-| **Auth** | Custom userName/password (Firestore users collection) |
+| **Auth** | Custom userName/password (Firestore users collection), session stored in sessionStorage |
 | **License** | Free & Open — No usage limits |
 
 ---
@@ -37,64 +37,93 @@ The user's father owns a large number of Tk. 100 prize bonds. Every time Banglad
 ## 2. System Architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                 Android Mobile Browser               │
-│     ┌──────┐ ┌──────┐ ┌──────────────────────┐    │
-│     │index │ │ css/ │ │ js/                  │    │
-│     │.html │ │ *.css│ │ ├─ app.js            │    │
-│     │      │ │      │ │ ├─ firebase-config.js│    │
-│     │      │ │      │ │ └─ lib/ (local libs) │    │
-│     └──────┘ └──────┘ └──────────────────────┘    │
-│                        │                              │
-│              Firebase SDK (REST via JS)               │
-│                        │                              │
-├────────────────────────┼──────────────────────────────┤
-│                   Firebase Firestore                  │
-│  ┌────────────────────┼──────────────────────────┐   │
-│  │  Collections:                                 │   │
-│  │  ┌─ users                                    │   │
-│  │  ├─ drawMonthYear                            │   │
-│  │  ├─ drawNumbers                              │   │
-│  │  ├─ userBonds                                │   │
-│  │  ├─ bondWonDetails                           │   │
-│  │  └─ drawBondMatchingHistory                  │   │
-│  └──────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│                    Mobile / Desktop Browser               │
+│  ┌───────┐ ┌────────┐ ┌────────┐ ┌──────┐ ┌───────┐   │
+│  │login  │ │ admin/ │ │general/│ │common│ │ css/  │   │
+│  │.html  │ │*.html  │ │*.html  │ │*.html│ │*.css  │   │
+│  └───────┘ │*.js    │ │*.js    │ │*.js  │ └───────┘   │
+│            └────────┘ └────────┘ └──────┘              │
+│                         │                                 │
+│               Firebase SDK (REST via JS)                  │
+│                         │                                 │
+├─────────────────────────┼─────────────────────────────────┤
+│                    Firebase Firestore                     │
+│   ┌─────────────────────┼───────────────────────────┐   │
+│   │  Collections:                                    │   │
+│   │  ┌─ users                                       │   │
+│   │  ├─ drawMonthYear                               │   │
+│   │  ├─ drawNumbers                                 │   │
+│   │  ├─ userBonds                                   │   │
+│   │  ├─ bondWonDetails                              │   │
+│   │  ├─ drawBondMatchingHistory                     │   │
+│   │  ├─ bondSeries                                  │   │
+│   │  └─ bondLabelLocation                           │   │
+│   └─────────────────────────────────────────────────┘   │
+└──────────────────────────────────────────────────────────┘
 ```
 
 ### 2.1 Project File Structure
 
 ```
 prizebond-draw/
-├── index.html                     ← Main HTML entry point
+├── login.html                        ← Standalone login page (no header/footer)
+├── admin/                            ← Admin-only pages
+│   ├── dashboard.html + dashboard.js
+│   ├── draws.html + draws.js
+│   ├── draw-numbers-list.html + draw-numbers-list.js
+│   ├── draw-numbers.html + draw-numbers.js
+│   ├── draw-numbers-view.html + draw-numbers-view.js
+│   └── users.html + users.js
+├── general/                          ← General-user-only pages
+│   ├── dashboard.html + dashboard.js
+│   ├── bonds.html + bonds.js
+│   ├── match.html + match.js
+│   ├── pending-drilldown.html + pending-drilldown.js
+│   └── pending-details.html + pending-details.js
+├── common/                           ← Shared across all pages
+│   ├── page-init.js                  ← Header/footer injection, auth guard, sidebar toggle
+│   ├── common.js                     ← Firebase init, session mgmt, spinner, withLoading()
+│   ├── constraintUrl.js              ← Firestore collection path constants
+│   ├── constraints.js                ← All UI label key-value mappings (Bengali)
+│   ├── utils.js                      ← Helper functions (filter, paginate, export, Bengali nums)
+│   ├── header.html                   ← Top bar + sidebar navigation drawer
+│   └── footer.html                   ← Closing container tags
 ├── css/
-│   └── style.css                  ← Custom styles
+│   └── style.css                     ← Custom styles (layout, sidebar, cards, loading overlay)
 ├── js/
-│   ├── app.js                     ← Main Vue.js application logic
-│   ├── firebase-config.js         ← Firebase initialization & config
-│   └── lib/                       ← Downloaded libraries (no CDN)
-│       ├── vue.min.js             ← Vue.js 2.x
-│       ├── bootstrap.min.css      ← Bootstrap 4/5 CSS
-│       ├── bootstrap.min.js       ← Bootstrap JS
-│       ├── jquery.min.js          ← Bootstrap dependency
-│       ├── popper.min.js          ← Bootstrap dependency
-│       ├── pdf.min.js             ← pdf.js for PDF parsing
-│       └── pdf.worker.min.js      ← pdf.js web worker
-├── scripts_firebase.txt           ← Firebase config reference
+│   ├── login.js                      ← Login Vue instance logic
+│   └── lib/                          ← Downloaded libraries (no CDN)
+│       ├── vue.min.js                ← Vue.js 2.x
+│       ├── bootstrap.min.css         ← Bootstrap 5 CSS
+│       ├── bootstrap.bundle.min.js   ← Bootstrap 5 JS (no jQuery needed)
+│       ├── firebase-app-compat.js    ← Firebase App
+│       ├── firebase-firestore-compat.js ← Firebase Firestore
+│       ├── pdf.min.js                ← pdf.js for PDF parsing
+│       ├── pdf.worker.min.js         ← pdf.js web worker
+│       ├── xlsx.full.min.js          ← SheetJS for Excel export
+│       └── sweetalert2.min.js        ← SweetAlert2 for modals/alerts
+├── firebase.json
+├── .firebaserc
+├── scripts_firebase.txt
 ├── BRS_PrizeBond_Match_System_v1.0.md
-├── BRS_PrizeBond_Match_System_v1.0.backup.md
 ├── BRS_PrizeBond_Match_System_v2.0.md
 └── instructions.md
 ```
 
-### 2.2 Key Design Decisions
-| Decision | Reason |
+### 2.2 Architecture Decisions
+| Decision | Description |
 |---|---|
-| Firebase Firestore instead of Google Sheets | Real-time, scalable no-SQL, unlimited reads/writes on free tier, JSON-native structure |
-| Custom auth (no Firebase Auth) | Simple — just check userName+password against `users` collection |
-| Prefix naming for all fields | Clear ownership (bond*, draw*, won*, history*, user*) |
-| `bondDbId` with location-sequential pattern | Father writes this number on physical bond for quick lookup |
-| `drawBondMatchingHistory` table | Track which bonds have been matched against which draws — enables incremental matching |
+| **Multi-page architecture** | Each feature is a separate `.html` + `.js` pair (12 pages total). No SPA — full page navigation. |
+| **Common header/footer** | `common/header.html` and `common/footer.html` injected via `fetch()` + DOM on every page load. |
+| **Session via sessionStorage** | User object stored as JSON in `sessionStorage` key `prizebond_session`. Auth guard in `page-init.js` checks on every page and redirects to `/login.html` if missing. |
+| **Page IDs via query params** | Identifiers like `drawId` passed via URL query params (e.g. `draw-numbers.html?drawId=xxx`), read via `getQueryParam()`. |
+| **Firebase Firestore** | Real-time, scalable no-SQL, unlimited reads/writes on free tier, JSON-native structure |
+| **Custom auth (no Firebase Auth)** | Simple — check userName+password against `users` collection |
+| **Prefix naming for all fields** | Clear ownership (bond*, draw*, won*, history*, user*) |
+| **`bondDbId` with location-sequential pattern** | Father writes this number on physical bond for quick lookup |
+| **`drawBondMatchingHistory` table** | Track which bonds have been matched against which draws — enables incremental matching |
+| **Loading spinner interceptor** | Global `showSpinner()`/`hideSpinner()` with counter to manage concurrent requests. `withLoading()` wrapper auto-shows/hides spinner around any promise. |
 
 ---
 
@@ -268,8 +297,8 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | ID | FR-01 |
 |---|---|
 | **Title** | Login & Role Routing |
-| **Description** | App starts at login screen. User enters userName + password → system queries `users` collection WHERE `userName`. If match found, route to Admin UI or General User UI based on `userIsAdmin`. Invalid credentials show error. |
-| **Post-login** | Admin sees 2-card dashboard. General user sees 3-card dashboard. |
+| **Description** | App starts at `login.html` (standalone page — no header/footer/sidebar, only login form with animated stars background). User enters userName + password → system queries `users` collection WHERE `userName`. If match found, save session to `sessionStorage`, then redirect: admin → `/admin/dashboard.html`, general user → `/general/dashboard.html`. Invalid credentials show error. |
+| **Auth guard** | Every page (except login) calls `pageReady()` which checks session on load → redirects to `/login.html` if not authenticated. |
 
 ### FR-02: Admin — User Management
 | ID | FR-02 |
@@ -281,15 +310,17 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | ID | FR-03 |
 |---|---|
 | **Title** | Draw Month/Year & Number Entry |
-| **Description** | Admin creates a new `drawMonthYear` entry (month, year, publish date, expire date, draw number). Then adds draw numbers via two tabs: |
+| **Description** | Admin creates a new `drawMonthYear` entry (month, year, publish date, expire date, draw number) on `admin/draws.html`. Then adds draw numbers on `admin/draw-numbers.html` (scoped to a specific draw via `?drawId=` query param) with two tabs: |
 | | **(Tab 1) PDF Upload:** Upload a Bangladesh Bank draw result PDF → pdf.js extracts Bengali text → converts Bengali digits to English digits (6-7 digits) + extracts Bengali prefix/series → **shows editable preview table** with all extracted data (each row: serialNumber, series, prizeTier, amount). Admin can edit any field, delete rows, then click **"Confirm"** to save to `drawNumbers`. |
-| | **(Tab 2) Manual Input:** Two modes: **Single** (one text field + Add button) and **Multiple** (dynamic fields via "+ add more" button + "Add All" button). No series field in manual mode. Numbers added to the same preview table for final confirmation. |
+| | **(Tab 2) Manual Input:** Three fields: **সিরিয়াল** (number text), **প্রাইজ** (prize tier dropdown), **টাকা** (amount number). **যোগ করুন** button adds to preview. On add: সিরিয়াল resets, প্রাইজ and টাকা retain values. Preview table shows only serial, prize, amount (no series column — series saved as empty string). Preview supports pagination (50/page). |
+| | **Navigation:** `admin/draws.html` → "Add Numbers" button → `admin/draw-numbers.html?drawId=xxx`. After numbers saved, admin can also view saved numbers on `admin/draw-numbers-view.html?drawId=xxx` which has a "নতুন নম্বর দিন" button back to add screen. |
 
 ### FR-04: General User — Bond Management
 | ID | FR-04 |
 |---|---|
 | **Title** | Bond CRUD (General User) |
-| **Description** | User can add new bonds (serial number, series/prefix, day/month/year in Bengali, bank name, location). `bondDbId` auto-generated. User can **view**, **edit**, **reject** (with required reason), and **delete** bonds. Rejected bonds are marked inactive with the rejection reason stored in `bondRejectReason`. |
+| **Page** | `general/bonds.html` |
+| **Description** | User can add new bonds (serial number, series as two Bengali dropdowns: first char + second char, day/month/year in Bengali, bank name, location dropdown from `bondLabelLocation`). `bondDbId` auto-generated from location prefix. User can **view** (detail overlay), **edit** (modal with pre-filled data, keeps bondDbId), **reject** (opens reason modal, marks `bondIsActive=0` with `bondRejectReason`), and **delete** bonds. Rejected bonds show "রিজেক্ট" badge with reason as tooltip. |
 
 ### FR-05: Matching Engine
 | ID | FR-05 |
@@ -355,7 +386,7 @@ Every row shows a **Details** button (even 0 pending).
 | NFR-01 | **Zero Cost** — No paid APIs, hosting, or services |
 | NFR-02 | **No Usage Limits** — Unlimited clicks, uploads, and matches |
 | NFR-03 | **Mobile-friendly** — Responsive UI that works on Android Chrome |
-| NFR-04 | **Separate files** — index.html, css/style.css, js/app.js, js/firebase-config.js. All libraries downloaded locally under js/lib/. No CDN, no build tools, no npm. |
+| NFR-04 | **Multi-page structure** — 12 feature-wise HTML+JS pages under `admin/`, `general/`, and root. Shared logic in `common/`. All libraries downloaded locally under `js/lib/`. No CDN, no build tools, no npm. |
 | NFR-05 | **Performance** — Matching 10,000 numbers completes in <3 seconds |
 | NFR-06 | **Data Privacy** — All data (admin + all general users) lives in a single Firebase project owned by the admin. No third-party servers involved. |
 | NFR-07 | **Relational tracking** — All insertBy/updateBy store userId for audit trail |
@@ -401,9 +432,12 @@ Every row shows a **Details** button (even 0 pending).
 - [ ] Pending card drill-down shows accurate draw/bond status.
 - [ ] Encashment tracking works end-to-end.
 - [ ] Admin dashboard shows user count and draw count.
+- [ ] Multi-page navigation works — sidebar links, breadcrumbs, back buttons all lead to correct pages.
+- [ ] All pages load shared header/footer correctly via fetch injection.
+- [ ] Session persists across page navigations (sessionStorage).
 - [ ] UI is fully usable on a 6-inch Android screen.
 - [ ] Total project cost: **BDT 0** (zero).
 
 ---
 
-*End of BRS v2.0*
+*End of BRS v3.0*

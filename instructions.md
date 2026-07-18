@@ -276,3 +276,116 @@ Every data table now includes:
 
 ## Username Validation
 - Username cannot contain spaces (validated on save)
+
+---
+
+# instruction No. 07
+# instruction date: 18-07-2026
+
+## Overview — Project Migration: Single-Page → Feature-Wise Multi-Page
+The project is being migrated from a single Vue.js 2 SPA (`index.html` + `app.js`) to a feature-wise multi-page structure. Every screen/feature becomes an individual HTML page with its own JS file. Common elements (header, footer, interceptor) are shared across all pages.
+
+## Instructions
+
+### 7.1 — Create Three Directories
+Create three directories in the project root:
+- `common/` — shared UI components and shared JS logic
+- `admin/` — admin-only pages
+- `general/` — general-user-only pages
+
+### 7.2 — Feature-Wise HTML Pages with Individual JS Files
+Extract each of the 12 screens into its own `.html` page, each with a matching `.js` file. Full file list:
+
+| # | Screen | HTML File | JS File |
+|---|--------|-----------|---------|
+| 1 | Login | `login.html` | `js/login.js` |
+| 2 | Admin — Dashboard | `admin/dashboard.html` | `admin/dashboard.js` |
+| 3 | Admin — Draws | `admin/draws.html` | `admin/draws.js` |
+| 4 | Admin — Draw Numbers List | `admin/draw-numbers-list.html` | `admin/draw-numbers-list.js` |
+| 5 | Admin — Draw Numbers (Add) | `admin/draw-numbers.html` | `admin/draw-numbers.js` |
+| 6 | Admin — Draw Numbers View | `admin/draw-numbers-view.html` | `admin/draw-numbers-view.js` |
+| 7 | Admin — Users | `admin/users.html` | `admin/users.js` |
+| 8 | General — Dashboard | `general/dashboard.html` | `general/dashboard.js` |
+| 9 | General — Bonds | `general/bonds.html` | `general/bonds.js` |
+| 10 | General — Match Results | `general/match.html` | `general/match.js` |
+| 11 | General — Pending Drilldown | `general/pending-drilldown.html` | `general/pending-drilldown.js` |
+| 12 | General — Pending Details | `general/pending-details.html` | `general/pending-details.js` |
+
+### 7.3 — Header & Footer for Common Activity
+Create:
+- `common/header.html` — top bar, sidebar (navigation drawer), and shared navigation HTML
+- `common/footer.html` — closing tags, shared scripts
+
+Note: The navigation drawer (sidebar + top bar) lives in `header.html`, NOT in individual pages.
+
+### 7.4 — Import Header & Footer Into All Pages
+Every `.html` page must load `common/header.html` and `common/footer.html` via JavaScript (fetch + inject) at page load.
+
+### 7.5 — Common JS Interceptor for Loading
+Create `common/common.js` with:
+- Firebase initialization (moved from `js/firebase-config.js`)
+- A loading spinner (built into JS, not HTML) that shows/hides via an interceptor
+- Every page has data fetch triggers on landing/load — the interceptor automatically shows the spinner before any request and hides it after, no manual `.loading = true/false` needed per page
+- Shared utility functions (Bengali number conversion, pagination, search, export to Excel)
+- Auth state check — redirect to login if not authenticated
+- Role-based routing — after login, redirect to the appropriate dashboard
+
+### 7.6 — Keep Project Functional
+The current project works. The migration must preserve all existing functionality:
+- All admin features (user mgmt, draw mgmt, PDF upload, number input)
+- All general user features (bond CRUD, match, results, encash)
+- Pagination, search, export on all tables
+- All modals and drill-down flows
+- Bengali number formatting
+- Local libraries (no CDN)
+
+### 7.7 — Post-Login Role-Based Dashboard
+`login.html` is a standalone fresh page — only login materials, no header, no footer, no sidebar. It authenticates the user. After successful login:
+- Admin → redirect to `admin/dashboard.html`
+- General user → redirect to `general/dashboard.html`
+
+All other pages must check auth state on load and redirect to `login.html` if not logged in.
+
+### 7.8 — Page-to-Page Data Passing via URL Query Parameters
+Pass identifiers (drawId, bondId, userId, etc.) between pages via URL query parameters, e.g. `draw-numbers.html?drawId=xxx`. Pages read these from `window.location.search` on load. No request body or POST form navigation.
+
+### 7.9 — Vue.js 2 on Every Page
+Every page has its own `new Vue({...})` instance. Vue.js is injected via `common/footer.html` (after header/footer DOM is ready) or loaded in the page head. The user is comfortable with Vue.js 2 and needs it for easy future edits.
+
+### 7.10 — CSS Structure
+Three layers of CSS per page:
+1. **Library CSS** — loaded from `js/lib/` or CDN-free local files (Bootstrap, etc.) — separate from project CSS
+2. **Global project CSS** — `css/style.css` — only the project's own styles (layout, colors, components)
+3. **Page-specific `<style>` tag** — inline `<style></style>` in each HTML page for extra page-specific overrides
+
+Dashboard pages may use different/dashboard-specific styles (in their own `<style>` tag or as overrides).
+
+### 7.11 — Mobile Responsive & Scrollable
+Every page must be mobile-responsive and scrollable (no fixed-height overflow hidden). Use Bootstrap's responsive grid, and ensure sidebar/nav collapses on small screens.
+
+### 7.12 — Shared Utility Files in `common/`
+
+Create three shared JS files in `common/`:
+
+**7.12.1 — `common/constraintUrl.js`**
+Stores all Firestore collection paths and document reference URLs used for data fetch and CRUD operations. Every page reads its endpoint from this file — no hardcoded paths in page JS.
+
+**7.12.2 — `common/utils.js`**
+Useful JavaScript prototypes and helper functions available to every page, e.g.:
+- `findBy(id, array)` — find item by id in an array
+- `findBy(id, name, array)` — find item where field `name` matches `id`
+- Other reusable utilities (date formatting, Bengali conversion, etc.)
+
+**7.12.3 — `common/constraints.js`**
+Contains all label/column header key-value mappings. Each Vue instance imports these into its `labels` field and uses them to display label text on the page (following the label structure from the example code).
+
+### 7.13 — Modern Template Design
+Use a clean, modern template for the entire project — nav bar, sidebar drawer, footer, buttons, cards, tables. Professional look, not default Bootstrap.
+
+### 7.13 — Login Page Background Animation
+Add a soft aerospace-themed animation to `login.html` background (e.g. floating stars, gentle nebula, or orbiting particles). Keep it lightweight — no heavy libraries. Pure CSS or minimal canvas.
+
+### 7.14 — Modals Belong to Their Page
+Each modal (user form, draw form, bond form, reject reason, bond detail, etc.) lives inside the HTML page where it is used, NOT in header/footer or a shared file.
+
+---

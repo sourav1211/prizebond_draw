@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="bn" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ড্যাশবোর্ড — প্রাইজবন্ড</title>
+  <link rel="stylesheet" href="../js/lib/bootstrap.min.css">
+  <link rel="stylesheet" href="../js/lib/sweetalert2.min.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .card-counter { border-radius: 16px; padding: 1.5rem; color: #fff; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border: none; position: relative; overflow: hidden; min-height: 140px; }
+    .card-counter:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(0,0,0,0.2); }
+    .card-counter .card-icon { font-size: 3rem; opacity: 0.3; position: absolute; right: 1rem; bottom: 1rem; }
+    .card-counter .card-number { font-size: 2.5rem; font-weight: 700; }
+    .card-counter .card-label { font-size: 0.95rem; opacity: 0.9; }
+    .card-bg-green { background: linear-gradient(135deg, #28a745, #20c997); }
+    .card-bg-orange { background: linear-gradient(135deg, #fd7e14, #ffc107); }
+    .card-bg-purple { background: linear-gradient(135deg, #6f42c1, #e83e8c); }
+  </style>
+</head>
+<body>
+  <div id="pre-app-loading" style="position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f8f9fa;z-index:9999;flex-direction:column;">
+    <div class="spinner-border text-success mb-3" role="status" style="width:3rem;height:3rem;"></div>
+    <p class="text-muted">লোড হচ্ছে...</p>
+  </div>
+  <div id="headerContainer"></div>
+  <div id="pageApp" v-cloak>
+    <div class="container-fluid py-3" style="max-width:1200px;">
+      <h5 class="mb-3">{{ labels.title }} — {{ currentUser.userName }} </h5>
+      <div class="row g-3">
+        <div class="col-4">
+          <div class="card-counter card-bg-green" onclick="window.location.href='bonds.html'">
+            <div class="card-number">{{ dashboard.activeBonds }}</div>
+            <div class="card-label">{{ labels.activeBonds }}</div>
+            <div class="card-icon">📄</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card-counter card-bg-orange" onclick="window.location.href='pending-drilldown.html'">
+            <div class="card-number">{{ dashboard.pendingCount }}</div>
+            <div class="card-label">{{ labels.pending }}</div>
+            <div class="card-icon">⏳</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card-counter card-bg-purple" onclick="window.location.href='match.html'">
+            <div class="card-number">{{ dashboard.totalWins }}</div>
+            <div class="card-label">{{ labels.wins }}</div>
+            <div class="card-icon">🏆</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="footerContainer"></div>
+  <script src="../js/lib/vue.min.js"></script>
+  <script src="../js/lib/firebase-app-compat.js"></script>
+  <script src="../js/lib/firebase-firestore-compat.js"></script>
+  <script src="../js/lib/pdf.min.js"></script>
+  <script src="../js/lib/bootstrap.bundle.min.js"></script>
+  <script src="../js/lib/xlsx.full.min.js"></script>
+  <script src="../js/lib/sweetalert2.min.js"></script>
+  <script src="../common/constraintUrl.js"></script>
+  <script src="../common/constraints.js"></script>
+  <script src="../common/utils.js"></script>
+  <script src="../common/common.js"></script>
+  <script src="../common/page-init.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="bn" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ফলাফল যাচাই — প্রাইজবন্ড</title>
+  <link rel="stylesheet" href="../js/lib/bootstrap.min.css">
+  <link rel="stylesheet" href="../js/lib/sweetalert2.min.css">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="pre-app-loading" style="position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f8f9fa;z-index:9999;flex-direction:column;">
+    <div class="spinner-border text-success mb-3" role="status" style="width:3rem;height:3rem;"></div>
+    <p class="text-muted">লোড হচ্ছে...</p>
+  </div>
+  <div id="headerContainer"></div>
+  <div id="pageApp" v-cloak>
+    <div class="container-fluid py-3" style="max-width:1200px;">
+      <div class="section-card">
+        <h5 class="section-title">{{ labels.title }}</h5>
+        <div class="row g-3 align-items-end">
+          <div class="col-md-6">
+            <label class="form-label">{{ labels.selectDraw }}</label>
+            <select class="form-select" v-model="selectedMatchDrawId">
+              <option value="">{{ labels.selectPlaceholder }}</option>
+              <option v-for="d in draws" :key="d.id" :value="d.id">{{ d.drawNumber }} ({{ d.drawMonth }}/{{ d.drawYear }})</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-success w-100" @click="matchAll" :disabled="!selectedMatchDrawId || matchBusy">
+              <span v-if="matchBusy" class="spinner-border spinner-border-sm me-1"></span>
+              {{ labels.matchAll }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="matchResults.length" class="mt-4">
+          <h6 class="fw-bold text-success">{{ labels.matchResult }} {{ matchResults.length }} {{ labels.matchCount }}</h6>
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>{{ labels.colDbId }}</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colPrize }}</th><th>{{ labels.colAmount }}</th></tr></thead>
+              <tbody>
+                <tr class="match-found" v-for="r in matchResults" :key="r.wonId">
+                  <td><strong>{{ r.wonBondDbId }}</strong></td>
+                  <td>{{ r.wonSerialNumber }}</td>
+                  <td>{{ r.wonSerialNumberSequence }}</td>
+                  <td>{{ r.wonPrizeTier }}</td>
+                  <td class="prize-amount">{{ formatNumber(r.wonPrizeAmount) }} টাকা</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="table-success">
+                  <td colspan="4" class="text-end fw-bold">{{ labels.total }}:</td>
+                  <td class="fw-bold prize-amount">{{ formatNumber(matchTotal) }} টাকা</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card" v-if="wins.length">
+        <h5 class="section-title">{{ labels.winsTitle }}</h5>
+        <template v-for="pg in [getPg(wins, tableState, ['wonBondDbId','wonSerialNumber','wonPrizeTier','wonMatchDate'])]">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.search" :placeholder="LABELS.default.search">
+            <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-wins', 'wins')">{{ LABELS.default.excel }}</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table" id="tbl-wins">
+              <thead><tr><th>#</th><th>{{ labels.colDbId }}</th><th>{{ labels.colNumber }}</th><th>{{ labels.colPrize }}</th><th>{{ labels.colAmount }}</th><th>{{ labels.colDate }}</th><th>{{ labels.colEncash }}</th></tr></thead>
+              <tbody v-if="pg.totalItems > 0">
+                <tr v-for="(w, idx) in pg.items" :key="w.id">
+                  <td>{{ pg.startIndex + idx }}</td>
+                  <td><strong>{{ w.wonBondDbId }}</strong></td>
+                  <td>{{ w.wonSerialNumber }}</td>
+                  <td>{{ w.wonPrizeTier }}</td>
+                  <td class="prize-amount">{{ formatNumber(w.wonPrizeAmount) }}</td>
+                  <td>{{ w.wonMatchDate }}</td>
+                  <td>
+                    <span class="badge-status badge-encashed" v-if="w.wonIsEncashed">Encashed {{ w.wonEncashDate }}</span>
+                    <button class="btn btn-sm btn-outline-success" v-else @click="encashWin(w)">{{ labels.btnEncash }}</button>
+                  </td>
+                </tr>
+              </tbody>
+              <tbody v-else>
+                <tr><td colspan="7" class="text-center text-muted py-3">{{ tableState.search ? LABELS.default.noResult : labels.noWins }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
+            <div>
+              <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.perPage" style="width:auto">
+                <option value="5">5</option><option value="10">10</option><option value="25">25</option><option value="50">50</option>
+              </select>
+              <span class="ms-1 small text-muted">{{ LABELS.default.perPage }}</span>
+            </div>
+            <nav>
+              <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" :class="{disabled: tableState.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.page = 1">«</a></li>
+                <li class="page-item" :class="{disabled: tableState.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.page = Math.max(1, tableState.page - 1)">‹</a></li>
+                <li class="page-item active"><span class="page-link">{{ tableState.page }} / {{ pg.totalPages }}</span></li>
+                <li class="page-item" :class="{disabled: tableState.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.page = Math.min(pg.totalPages, tableState.page + 1)">›</a></li>
+                <li class="page-item" :class="{disabled: tableState.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.page = pg.totalPages">»</a></li>
+              </ul>
+            </nav>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+  <div id="footerContainer"></div>
+  <script src="../js/lib/vue.min.js"></script>
+  <script src="../js/lib/firebase-app-compat.js"></script>
+  <script src="../js/lib/firebase-firestore-compat.js"></script>
+  <script src="../js/lib/pdf.min.js"></script>
+  <script src="../js/lib/bootstrap.bundle.min.js"></script>
+  <script src="../js/lib/xlsx.full.min.js"></script>
+  <script src="../js/lib/sweetalert2.min.js"></script>
+  <script src="../common/constraintUrl.js"></script>
+  <script src="../common/constraints.js"></script>
+  <script src="../common/utils.js"></script>
+  <script src="../common/common.js"></script>
+  <script src="../common/page-init.js"></script>
+  <script src="match.js"></script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>প্রাইজবন্ড ম্যাচ সিস্টেম</title>
+  <title>প্রাইজবন্ড ফলাফল যাচাই সিস্টেম</title>
   <link rel="stylesheet" href="js/lib/bootstrap.min.css">
   <link rel="stylesheet" href="js/lib/sweetalert2.min.css">
   <link rel="stylesheet" href="css/style.css">
@@ -33,7 +33,7 @@
     <div class="login-card">
       <div class="logo">
         <h3>🏆 প্রাইজবন্ড</h3>
-        <small>ম্যাচ সিস্টেম</small>
+        <small>ফলাফল যাচাই সিস্টেম</small>
       </div>
       <div class="alert alert-danger" v-if="firebaseInitError" v-html="firebaseInitError"></div>
       <div class="alert alert-danger" v-if="loginError" v-html="loginError"></div>
@@ -607,7 +607,7 @@
 
           <!-- Match Results -->
           <div v-if="matchResults.length" class="mt-4">
-            <h6 class="fw-bold text-success">🎉 ম্যাচ ফলাফল — {{ matchResults.length }} টি ম্যাচ</h6>
+            <h6 class="fw-bold text-success">🎉 ফলাফল যাচাই — {{ matchResults.length }} টি মিলেছে</h6>
             <div class="table-responsive">
               <table class="table">
                 <thead><tr><th>Db ID</th><th>বন্ড নম্বর</th><th>সিরিজ</th><th>প্রাইজ</th><th>টাকা</th></tr></thead>

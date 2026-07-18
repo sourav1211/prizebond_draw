@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="bn" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ড্র নম্বর দিন — প্রাইজবন্ড</title>
+  <link rel="stylesheet" href="../js/lib/bootstrap.min.css">
+  <link rel="stylesheet" href="../js/lib/sweetalert2.min.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .upload-area { border: 2px dashed #ccc; border-radius: 12px; padding: 2rem; text-align: center; cursor: pointer; transition: all 0.3s; }
+    .upload-area:hover { border-color: #009966; background: #f0fff4; }
+  </style>
+</head>
+<body>
+  <div id="pre-app-loading" style="position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f8f9fa;z-index:9999;flex-direction:column;">
+    <div class="spinner-border text-success mb-3" role="status" style="width:3rem;height:3rem;"></div>
+    <p class="text-muted">লোড হচ্ছে...</p>
+  </div>
+  <div id="headerContainer"></div>
+  <div id="pageApp" v-cloak>
+    <div class="container-fluid py-3" style="max-width:1200px;">
+      <div class="section-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="section-title mb-1">{{ labels.title }}</h5>
+            <small class="text-muted">{{ selectedDraw.drawNumber }} — {{ selectedDraw.drawMonth }}/{{ selectedDraw.drawYear }}</small>
+          </div>
+          <button class="btn btn-outline-secondary btn-sm" onclick="window.location.href='draw-numbers-list.html'">{{ LABELS.default.back }}</button>
+        </div>
+
+        <ul class="nav nav-tabs mb-3">
+          <li class="nav-item">
+            <a class="nav-link" :class="{active: tab === 'pdf'}" href="#" @click.prevent="tab='pdf'">📄 {{ labels.tabPdf }}</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" :class="{active: tab === 'manual'}" href="#" @click.prevent="tab='manual'">✏️ {{ labels.tabManual }}</a>
+          </li>
+        </ul>
+
+        <div v-if="tab === 'pdf'">
+          <div class="mb-4">
+            <label class="form-label">{{ labels.pdfLabel }}</label>
+            <div class="upload-area" @click="$refs.pdfInput.click()" @dragover.prevent @drop.prevent="handleDrop">
+              <div v-if="!pdfFile">
+                <p class="mb-1" style="font-size:2rem;">📄</p>
+                <p class="text-muted mb-0">{{ labels.pdfDrag }}</p>
+              </div>
+              <div v-else>
+                <p class="mb-0 text-success">✅ {{ pdfFile.name }}</p>
+              </div>
+            </div>
+            <input type="file" ref="pdfInput" accept=".pdf" style="display:none" @change="handleFile">
+            <button class="btn btn-primary mt-2" @click="parsePdf" :disabled="!pdfFile || parsing">
+              <span v-if="parsing" class="spinner-border spinner-border-sm me-1"></span>
+              {{ labels.pdfScan }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="tab === 'manual'">
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-4">
+              <label class="form-label">{{ labels.manualSerial }}</label>
+              <input class="form-control" v-model="manualNumber" placeholder="নম্বর লিখুন" @keyup.enter="addManual">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ labels.manualPrize }}</label>
+              <select class="form-select" v-model="manualPrize">
+                <option value="">—</option>
+                <option value="১ম">১ম</option><option value="২য়">২য়</option><option value="৩য়">৩য়</option>
+                <option value="৪র্থ">৪র্থ</option><option value="৫ম">৫ম</option><option value="৬ষ্ঠ">৬ষ্ঠ</option>
+                <option value="শেষ ২">শেষ ২</option><option value="শেষ ১">শেষ ১</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ labels.manualAmount }}</label>
+              <input class="form-control" v-model="manualAmount" type="number" placeholder="0">
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-primary w-100" @click="addManual" :disabled="!manualNumber.trim()">{{ labels.manualAdd }}</button>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="preview.length">
+          <h6 class="fw-bold mb-2">{{ labels.preview }} {{ preview.length }} {{ labels.numsFound }}</h6>
+          <template v-for="pg in [getPg(preview, {page:1, search:'', perPage:50}, ['drawSerialNumber','drawPrizeTier','drawAmount'])]">
+            <div class="table-responsive" style="max-height:400px;overflow-y:auto">
+              <table class="table table-sm">
+                <thead><tr><th>#</th><th>{{ labels.colSerial }}</th><th>{{ labels.colPrize }}</th><th>{{ labels.colAmount }}</th><th></th></tr></thead>
+                <tbody>
+                  <tr v-for="(n, idx) in pg.items" :key="idx">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td><input class="form-control form-control-sm" v-model="n.drawSerialNumber" style="width:120px"></td>
+                    <td>
+                      <select class="form-select form-select-sm" v-model="n.drawPrizeTier">
+                        <option value="">—</option>
+                        <option value="১ম">১ম</option><option value="২য়">২য়</option><option value="৩য়">৩য়</option>
+                        <option value="৪র্থ">৪র্থ</option><option value="৫ম">৫ম</option><option value="৬ষ্ঠ">৬ষ্ঠ</option>
+                        <option value="শেষ ২">শেষ ২</option><option value="শেষ ১">শেষ ১</option>
+                      </select>
+                    </td>
+                    <td><input class="form-control form-control-sm" v-model="n.drawAmount" type="number" style="width:100px"></td>
+                    <td><button class="btn btn-sm btn-outline-danger" @click="preview.splice(idx,1)">✕</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </template>
+          <button class="btn btn-success mt-2" @click="confirmNumbers" :disabled="confirmBusy">
+            <span v-if="confirmBusy" class="spinner-border spinner-border-sm me-1"></span>
+            {{ labels.confirmBtn }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="footerContainer"></div>
+  <script src="../js/lib/vue.min.js"></script>
+  <script src="../js/lib/firebase-app-compat.js"></script>
+  <script src="../js/lib/firebase-firestore-compat.js"></script>
+  <script src="../js/lib/pdf.min.js"></script>
+  <script src="../js/lib/bootstrap.bundle.min.js"></script>
+  <script src="../js/lib/xlsx.full.min.js"></script>
+  <script src="../js/lib/sweetalert2.min.js"></script>
+  <script src="../common/constraintUrl.js"></script>
+  <script src="../common/constraints.js"></script>
+  <script src="../common/utils.js"></script>
+  <script src="../common/common.js"></script>
+  <script src="../common/page-init.js"></script>
+  <script src="draw-numbers.js"></script>
+</body>
+</html>
