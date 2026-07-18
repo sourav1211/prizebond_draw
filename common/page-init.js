@@ -12,6 +12,15 @@
       document.getElementById('footerContainer').innerHTML = html;
     });
     Promise.all([headerPromise, footerPromise]).then(function () {
+      var mc = document.getElementById('mainContent');
+      var pa = document.getElementById('pageApp');
+      if (mc && pa) {
+        mc.appendChild(pa);
+        var ft = document.createElement('div');
+        ft.className = 'app-footer';
+        ft.textContent = 'Developed by : S.M.FAZLE RABBI';
+        mc.appendChild(ft);
+      }
       var user = getSession();
       if (!user) {
         window.location.href = '/login.html';

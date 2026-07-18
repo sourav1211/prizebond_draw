@@ -389,3 +389,77 @@ Add a soft aerospace-themed animation to `login.html` background (e.g. floating 
 Each modal (user form, draw form, bond form, reject reason, bond detail, etc.) lives inside the HTML page where it is used, NOT in header/footer or a shared file.
 
 ---
+
+# instruction No. 08
+# instruction date: 18-07-2026
+
+## Layout Fix — #pageApp Nested Inside #mainContent
+
+The original multi-page approach injected `header.html` into `#headerContainer` and `footer.html` (closing divs) into `#footerContainer`. This left `#pageApp` outside `.main-content`, breaking the flex layout — the `.main-content` div was empty while page content was a sibling outside it.
+
+### Fix (in `common/page-init.js`)
+After header/footer are injected into their containers, `page-init.js` moves `#pageApp` into `#mainContent`:
+```js
+var mc = document.getElementById('mainContent');
+var pa = document.getElementById('pageApp');
+if (mc && pa) mc.appendChild(pa);
+```
+This nests page content properly inside `.app-layout` > `.main-content`.
+
+### CSS Additions (`css/style.css`)
+- `#headerContainer { height: 100% }` — gives height context so `.app-layout`'s `calc(100% - 50px)` resolves correctly
+- `.main-content` → `display: flex; flex-direction: column;`
+- `#pageApp { flex: 1; display: flex; flex-direction: column; }`
+- `#pageApp > * { flex: 1; }` — content div inside pageApp fills available height
+
+## Footer — "Developed by : S.M.FAZLE RABBI"
+A sticky footer is created dynamically in `page-init.js` after moving `#pageApp`:
+```js
+var ft = document.createElement('div');
+ft.className = 'app-footer';
+ft.textContent = 'Developed by : S.M.FAZLE RABBI';
+mc.appendChild(ft);
+```
+
+### Behavior
+- **Content short** (e.g. dashboard with few cards): `#pageApp` expands (flex: 1), pushes footer to viewport bottom
+- **Content long** (e.g. table with many rows): scroll within `.main-content` reveals footer naturally after all content
+- Works on mobile and desktop — no media queries needed, pure CSS flex
+
+### CSS
+```css
+.app-footer {
+  flex-shrink: 0;
+  text-align: center;
+  padding: 10px 16px;
+  font-size: 0.8rem;
+  color: #6c757d;
+  background: #fff;
+  border-top: 1px solid #dee2e6;
+}
+```
+
+## Earlier Fixes (Also Applied)
+
+### serve.json — Disable Clean URLs
+File `serve.json` in project root with `"cleanUrls": false` prevents `npx serve` from stripping `.html` extensions and query parameters from URLs. Without this, `serve` removes the `.html` and drops query params like `?drawId=xxx`, breaking page navigation.
+
+### firebase.json — Remove Rewrites Rule
+The `"rewrites"` section pointing all routes to `/index.html` was removed. This rule existed from the old SPA era — it routed every URL to the single `index.html` app. With multi-page architecture, each `.html` file must be served directly. Removing rewrites fixed the white-page issue where the old SPA was loading instead of individual pages.
+
+### page-init.js — Syntax Error Fix
+An extra closing brace `}` on line 93 of `page-init.js` caused `Uncaught SyntaxError: missing ) after argument list`. Removed the stray `}` — the function expression closes correctly at the end of the IIFE.
+
+### Sidebar Link Underline
+Added `text-decoration: none` to `.menu-item` CSS to remove the default blue underline on sidebar anchor links.
+
+All paths (sidebar `href`, `fetch()` URLs, `window.location.href` redirects) use absolute paths (leading `/`) so links work from any subdirectory page (e.g. `/admin/draws.html`, `/common/header.html`, `/login.html`).
+
+---
+
+## Notes
+- `footer.html` no longer used (was just closing div tags — setting them as innerHTML had no DOM effect since partial closing tags are parsed as text by the browser)
+- Login page (`login.html`) does NOT call `pageReady()` — no header, sidebar, or footer injected
+- All other pages call `pageReady()` in their JS file → get header + footer automatically
+
+---
