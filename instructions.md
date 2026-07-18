@@ -463,3 +463,33 @@ All paths (sidebar `href`, `fetch()` URLs, `window.location.href` redirects) use
 - All other pages call `pageReady()` in their JS file → get header + footer automatically
 
 ---
+
+# instruction No. 09
+# instruction date: 18-07-2026
+
+## New Collection: userBondBeneficiary
+
+Create a new Firestore collection `userBondBeneficiary` with these columns:
+
+| Column | Type | Description |
+|---|---|---|
+| id | autoId | Firestore auto-generated |
+| userId | string | FK → users.userId |
+| beneficiaryName | string | Name of the beneficiary |
+| isActive | 0/1 | 1 = active, 0 = inactive |
+| insertDate | string | dd-mm-yyyy hh:mm AM |
+| updateDate | string | dd-mm-yyyy hh:mm AM |
+| insertBy | string | userFullName or userName |
+| updateBy | string | userFullName or userName |
+
+## New General User Page: bondBeneficiary.html
+
+Create `general/bondBeneficiary.html` + `general/bondBeneficiary.js`:
+- List only the current logged-in user's beneficiaries (filtered by userId)
+- Add/Edit modal with: beneficiary name text input, active/inactive toggle (no user selector - userId auto-set from session)
+- Delete with confirmation
+
+## Menu & Routing
+- Add "বন্ড মালিকানা তালিকা" menu item to general sidebar section in `header.html`
+- Add `bondBeneficiary.html` to `menuMap` in `page-init.js` with general menu ID
+- Add `userBondBeneficiary: 'userBondBeneficiary'` to `constraintUrl.js`

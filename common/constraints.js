@@ -43,15 +43,17 @@ var LABELS = {
     users: {
       title: 'ইউজার ম্যানেজমেন্ট',
       addNew: '+ নতুন ইউজার',
-      colUser: 'ইউজার',
-      colName: 'নাম',
+      colUser: 'ব্যবহারকারীর পুর্ণ নাম',
+      colName: 'লগইন নাম',
+      colRegDate: 'নিবন্ধন তারিখ',
       colEmail: 'ইমেইল',
       colRole: 'রোল',
       colAction: 'অ্যাকশন',
       noUsers: 'কোন ইউজার নেই',
       modalTitleAdd: 'নতুন ইউজার',
       modalTitleEdit: 'ইউজার এডিট',
-      fieldUsername: 'ব্যবহারকারীর নাম',
+      fieldFullName: 'ব্যবহারকারীর পুর্ণ নাম',
+      fieldUsername: 'ব্যবহারকারীর নাম (লগইন নাম)',
       fieldPassword: 'পাসওয়ার্ড',
       fieldEmail: 'ইমেইল',
       fieldRole: 'রোল',
@@ -124,13 +126,14 @@ var LABELS = {
       colPrize: 'প্রাইজ',
       colAmount: 'টাকা',
       noNumbers: 'কোন নম্বর নেই'
-    }
+    },
   },
   general: {
     menu: {
       dashboard: 'ড্যাশবোর্ড',
       bonds: 'আমার বন্ড',
-      match: 'ফলাফল যাচাই'
+      match: 'ফলাফল যাচাই',
+      bondBeneficiary: 'বন্ড মালিকানা তালিকা'
     },
     dashboard: {
       title: 'ড্যাশবোর্ড',
@@ -218,6 +221,21 @@ var LABELS = {
       colStatus: 'স্ট্যাটাস',
       done: '✓ Done',
       pending: '✗ Pending'
+    },
+    bondBeneficiary: {
+      title: 'বন্ড মালিকানা তালিকা',
+      addNew: '+ নতুন Beneficiary',
+      colBeneficiary: 'Beneficiary এর নাম',
+      colActive: 'স্ট্যাটাস',
+      colAction: 'অ্যাকশন',
+      noItems: 'কোন Beneficiary নেই',
+      modalTitleAdd: 'নতুন Beneficiary',
+      modalTitleEdit: 'Beneficiary এডিট',
+      fieldBeneficiary: 'Beneficiary এর নাম',
+      fieldActive: 'সক্রিয়',
+      saved: 'Beneficiary যোগ করা হয়েছে',
+      updated: 'Beneficiary এডিট করা হয়েছে',
+      confirmDelete: 'কে ডিলিট করবেন? নিশ্চিত?'
     }
   }
 };

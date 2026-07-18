@@ -6,5 +6,6 @@ var CURL = {
   bondWonDetails: 'bondWonDetails',
   drawBondMatchingHistory: 'drawBondMatchingHistory',
   bondSeries: 'bondSeries',
-  bondLabelLocation: 'bondLabelLocation'
+  bondLabelLocation: 'bondLabelLocation',
+  userBondBeneficiary: 'userBondBeneficiary'
 };

@@ -9,7 +9,7 @@ pageReady(function () {
       return {
         labels: LABELS.admin.users,
         users: [],
-        form: { isEdit: false, id: '', userName: '', userEmail: '', userPassword: '', userIsAdmin: 0 },
+        form: { isEdit: false, id: '', userFullName: '', userName: '', userEmail: '', userPassword: '', userIsAdmin: 0 },
         busy: false,
         tableState: { page: 1, search: '', perPage: 10 }
       };
@@ -28,13 +28,14 @@ pageReady(function () {
             snapshot.forEach(function (doc) {
               var d = doc.data();
               d.id = doc.id;
+              d.regDate = d.insertDate || '-';
               self.users.push(d);
             });
           })
           .catch(function (err) { alert('Error: ' + err.message); });
       },
       showAddModal: function () {
-        this.form = { isEdit: false, id: '', userName: '', userEmail: '', userPassword: '', userIsAdmin: 0 };
+        this.form = { isEdit: false, id: '', userFullName: '', userName: '', userEmail: '', userPassword: '', userIsAdmin: 0 };
         var el = document.getElementById('userModal');
         var modal = new bootstrap.Modal(el);
         modal.show();
@@ -42,7 +43,7 @@ pageReady(function () {
       editUser: function (user) {
         this.form = {
           isEdit: true, id: user.id,
-          userName: user.userName, userEmail: user.userEmail || '', userPassword: '', userIsAdmin: user.userIsAdmin ? 1 : 0
+          userFullName: user.userFullName || '', userName: user.userName, userEmail: user.userEmail || '', userPassword: '', userIsAdmin: user.userIsAdmin ? 1 : 0
         };
         var el = document.getElementById('userModal');
         var modal = new bootstrap.Modal(el);
@@ -50,12 +51,13 @@ pageReady(function () {
       },
       saveUser: function () {
         var self = this;
-        if (!self.form.userName) { alert('ব্যবহারকারীর নাম প্রয়োজন'); return; }
+        if (!self.form.userFullName) { alert('ব্যবহারকারীর পুর্ণ নাম প্রয়োজন'); return; }
+        if (!self.form.userName) { alert('ব্যবহারকারীর নাম (লগইন নাম) প্রয়োজন'); return; }
         if (self.form.userName.indexOf(' ') >= 0) { alert('ব্যবহারকারীর নামে স্পেস ব্যবহার করা যাবে না'); return; }
         self.busy = true;
 
         if (self.form.isEdit) {
-          var updateData = { userName: self.form.userName, userEmail: self.form.userEmail, userIsAdmin: self.form.userIsAdmin === 1 };
+          var updateData = { userFullName: self.form.userFullName, userName: self.form.userName, userEmail: self.form.userEmail, userIsAdmin: self.form.userIsAdmin === 1 };
           if (self.form.userPassword) updateData.userPassword = self.form.userPassword;
           withLoading(db.collection(CURL.users).doc(self.form.id).update(updateData))
             .then(function () {
@@ -66,8 +68,12 @@ pageReady(function () {
             })
             .catch(function (err) { self.busy = false; alert('Error: ' + err.message); });
         } else {
+          var now = new Date();
+          var h = now.getHours(), ampm = h >= 12 ? 'PM' : 'AM';
+          h = h % 12 || 12;
+          var insertDate = ('0'+now.getDate()).slice(-2) + '-' + ('0'+(now.getMonth()+1)).slice(-2) + '-' + now.getFullYear() + ' ' + h + ':' + ('0'+now.getMinutes()).slice(-2) + ' ' + ampm;
           withLoading(db.collection(CURL.users).add({
-            userName: self.form.userName, userPassword: self.form.userPassword, userEmail: self.form.userEmail || '', userIsAdmin: self.form.userIsAdmin === 1
+            userFullName: self.form.userFullName, userName: self.form.userName, userPassword: self.form.userPassword, userEmail: self.form.userEmail || '', userIsAdmin: self.form.userIsAdmin === 1, insertDate: insertDate
           }))
             .then(function () {
               self.busy = false;
@@ -79,7 +85,7 @@ pageReady(function () {
         }
       },
       deleteUser: function (user) {
-        if (!confirm('"' + user.userName + '" ' + this.labels.confirmDelete)) return;
+        if (!confirm('"' + (user.userFullName || user.userName) + '" ' + this.labels.confirmDelete)) return;
         var self = this;
         withLoading(db.collection(CURL.users).doc(user.id).delete())
           .then(function () { self.loadUsers(); })

@@ -5,7 +5,7 @@
 | **Metadata** | |
 |---|---|
 | **Project Name** | Prize Bond Match System |
-| **Version** | 3.1 |
+| **Version** | 3.2 |
 | **Date** | 2026-07-18 |
 | **Prepared By** | System Analyst |
 | **Platform** | Web (Mobile-first, runs on any browser — Android, iOS, Desktop). Accessible via Firebase Hosting URL. |
@@ -58,7 +58,8 @@ The user's father owns a large number of Tk. 100 prize bonds. Every time Banglad
 │   │  ├─ bondWonDetails                              │   │
 │   │  ├─ drawBondMatchingHistory                     │   │
 │   │  ├─ bondSeries                                  │   │
-│   │  └─ bondLabelLocation                           │   │
+│   │  ├─ bondLabelLocation                           │   │
+│   │  └─ userBondBeneficiary                         │   │
 │   └─────────────────────────────────────────────────┘   │
 └──────────────────────────────────────────────────────────┘
 ```
@@ -80,7 +81,8 @@ prizebond-draw/
 │   ├── bonds.html + bonds.js
 │   ├── match.html + match.js
 │   ├── pending-drilldown.html + pending-drilldown.js
-│   └── pending-details.html + pending-details.js
+│   ├── pending-details.html + pending-details.js
+│   └── bondBeneficiary.html + bondBeneficiary.js
 ├── common/                           ← Shared across all pages
 │   ├── page-init.js                  ← Header/footer injection, auth guard, sidebar toggle, layout fix (moves #pageApp into #mainContent), footer text
 │   ├── common.js                     ← Firebase init, session mgmt, spinner, withLoading()
@@ -303,6 +305,23 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 
 ---
 
+### 3.9 Collection: `userBondBeneficiary` (prefix: none)
+
+| Column | Type | Default | Description |
+|---|---|---|---|
+| id | autoId | — | Firestore auto-generated |
+| userId | string | — | FK → users.userId (the user this beneficiary belongs to) |
+| beneficiaryName | string | — | Name of the beneficiary |
+| isActive | 0/1 | **1** | 0 = inactive, 1 = active |
+| insertDate | string | — | dd-mm-yyyy hh:mm AM |
+| updateDate | string | — | dd-mm-yyyy hh:mm AM |
+| insertBy | string | — | userFullName or userName of creator |
+| updateBy | string | — | userFullName or userName of updater |
+
+**Purpose:** Stores bond beneficiaries — individuals entitled to claim bond prize money. Each beneficiary is linked to a user (userId FK → users). Used for tracking who owns or benefits from a bond.
+
+---
+
 ## 4. Functional Requirements
 
 ### FR-01: Login & Role-based Access
@@ -350,6 +369,15 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 |---|---|
 | **Title** | Win Tracking & Encashment |
 | **Description** | User views matched bonds with prize tier, amount, and DbId. User can mark a win as "encashed" (updates `bondIsEncashThePrize=1`, `bondCashEncashDate=system date`) and updates `bondWonDetails.wonIsEncashed=1`, `wonEncashDate=system date`. |
+
+---
+
+### FR-07: General User — Bond Beneficiary Management
+| ID | FR-07 |
+|---|---|
+| **Title** | Bond Beneficiary CRUD (General User) |
+| **Page** | `general/bondBeneficiary.html` |
+| **Description** | General users can create, edit, and delete their own bond beneficiary entries. Each beneficiary has a name and an active/inactive status. The userId is automatically set to the logged-in user's ID (no user selector). The list is filtered to show only the current user's beneficiaries. Paginated, searchable table with export to Excel. |
 
 ---
 
@@ -449,7 +477,8 @@ Every row shows a **Details** button (even 0 pending).
 - [ ] Session persists across page navigations (sessionStorage).
 - [ ] UI is fully usable on a 6-inch Android screen.
 - [ ] Total project cost: **BDT 0** (zero).
+- [x] General User Bond Beneficiary management — create, edit, delete own beneficiaries (auto-linked to userId).
 
 ---
 
-*End of BRS v3.0*
+*End of BRS v3.2*

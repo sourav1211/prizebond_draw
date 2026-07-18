@@ -27,7 +27,7 @@
         return;
       }
         var usernameEl = document.getElementById('headerUsername');
-        if (usernameEl) usernameEl.textContent = user.userName;
+        if (usernameEl) usernameEl.textContent = user.userFullName || user.userName;
         var adminBadge = document.getElementById('headerAdminBadge');
         var adminMenu = document.getElementById('adminMenu');
         var generalMenu = document.getElementById('generalMenu');
@@ -87,6 +87,7 @@
           'draw-numbers.html': ['menuAdminDrawNumbers'],
           'draw-numbers-view.html': ['menuAdminDrawNumbers'],
           'users.html': ['menuAdminUsers'],
+          'bondBeneficiary.html': ['menuGeneralBondBeneficiary'],
           'bonds.html': ['menuGeneralBonds'],
           'match.html': ['menuGeneralMatch'],
           'pending-drilldown.html': ['menuGeneralMatch'],
