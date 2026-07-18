@@ -62,8 +62,14 @@
       <div class="section-card" v-if="wins.length">
         <h5 class="section-title">{{ labels.winsTitle }}</h5>
         <template v-for="pg in [getPg(wins, tableState, ['wonBondDbId','wonSerialNumber','wonPrizeTier','wonMatchDate'])]">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.search" :placeholder="LABELS.default.search">
+          <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.search" :placeholder="LABELS.default.search">
+              <select class="form-select form-select-sm" style="width:auto" v-model="tableState.perPage">
+                <option value="5">5</option><option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                <option value="0">All</option>
+              </select>
+            </div>
             <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-wins', 'wins')">{{ LABELS.default.excel }}</button>
           </div>
           <div class="table-responsive">
@@ -88,14 +94,8 @@
               </tbody>
             </table>
           </div>
-          <div v-if="pg.totalPages > 1" class="d-flex justify-content-between align-items-center mt-2">
-            <div>
-              <select class="form-select form-select-sm d-inline-block w-auto" v-model="tableState.perPage" style="width:auto">
-                <option value="5">5</option><option value="10">10</option><option value="25">25</option><option value="50">50</option>
-              </select>
-              <span class="ms-1 small text-muted">{{ LABELS.default.perPage }}</span>
-            </div>
-            <nav>
+          <div v-if="pg.totalItems > 0 && pg.totalPages > 1" class="mt-2 text-center">
+            <nav class="d-inline-block">
               <ul class="pagination pagination-sm mb-0">
                 <li class="page-item" :class="{disabled: tableState.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.page = 1">«</a></li>
                 <li class="page-item" :class="{disabled: tableState.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.page = Math.max(1, tableState.page - 1)">‹</a></li>

@@ -65,11 +65,12 @@ function paginate(data, page, perPage) {
 
 function getPg(data, state, keys) {
   var filtered = filterData(data, state.search, keys);
-  var totalPages = Math.ceil(filtered.length / state.perPage) || 1;
+  var perPage = Number(state.perPage) || filtered.length;
+  var totalPages = Math.ceil(filtered.length / perPage) || 1;
   if (state.page > totalPages) state.page = totalPages;
-  var start = (state.page - 1) * state.perPage;
+  var start = (state.page - 1) * perPage;
   return {
-    items: filtered.slice(start, start + state.perPage),
+    items: filtered.slice(start, start + perPage),
     totalItems: filtered.length,
     totalPages: totalPages,
     startIndex: start + 1,
