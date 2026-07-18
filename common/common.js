@@ -129,33 +129,11 @@ function loadBondSeries(vm, callback) {
     .then(function (snap) {
       var all = [];
       snap.forEach(function (doc) { all.push(doc.data()); });
-      if (all.length === 0) {
-        seedBondSeries(function () { loadBondSeries(vm, callback); });
-        return;
-      }
       var firstList = all.filter(function (s) { return s.isFirst; }).map(function (s) { return s.seriesName; });
       var secondList = all.map(function (s) { return s.seriesName; });
       if (callback) callback(firstList, secondList);
     })
     .catch(function () {});
-}
-
-function seedBondSeries(callback) {
-  var firstSeries = ['ক','খ','গ','ঘ','ঙ','চ','ছ','জ','ঝ','ঞ','ট','ঠ','ড','ঢ','ণ','ত','থ','দ','ধ','ন','প','ফ','ব','ভ','ম','য','র','ল','শ','ষ','স','হ','ড়','ঢ়','য়','ৎ'];
-  var allSeries = ['অ','আ','ই','ঈ','উ','ঊ','ঋ','এ','ঐ','ও','ঔ','ক','খ','গ','ঘ','ঙ','চ','ছ','জ','ঝ','ঞ','ট','ঠ','ড','ঢ','ণ','ত','থ','দ','ধ','ন','প','ফ','ব','ভ','ম','য','র','ল','শ','ষ','স','হ','ড়','ঢ়','য়','ৎ'];
-  var orderBy = 0;
-  var seedPromises = [];
-  firstSeries.forEach(function (s) {
-    orderBy++;
-    seedPromises.push(db.collection(CURL.bondSeries).add({ seriesName: s, isFirst: true, orderBy: orderBy }));
-  });
-  allSeries.forEach(function (s) {
-    orderBy++;
-    seedPromises.push(db.collection(CURL.bondSeries).add({ seriesName: s, isFirst: false, orderBy: orderBy }));
-  });
-  Promise.all(seedPromises).then(function () {
-    if (callback) setTimeout(callback, 3000);
-  });
 }
 
 function loadBondLocations(vm) {

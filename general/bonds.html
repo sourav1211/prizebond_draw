@@ -35,14 +35,14 @@
           <div class="table-responsive">
             <table class="table table-hover" id="tbl-bonds">
               <thead>
-                <tr><th>#</th><th>{{ labels.colDbId }}</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colStatus }}</th><th>{{ labels.colAction }}</th></tr>
+                <tr><th>#</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colStatus }}</th><th>নিবন্ধন তারিখ</th><th>{{ labels.colAction }}</th></tr>
               </thead>
               <tbody v-if="pg.totalItems > 0">
                 <tr v-for="(b, idx) in pg.items" :key="b.id">
                   <td>{{ pg.startIndex + idx }}</td>
-                  <td><strong>{{ b.bondDbId }}</strong></td>
                   <td>{{ b.bondSerialNumber }}</td>
                   <td>{{ b.bondSerialNumberSequence }}</td>
+                  <td>{{ b.bondInsertDate || '-' }}</td>
                   <td>
                     <span class="badge-status badge-active" v-if="b.bondIsActive">Active</span>
                     <span class="badge-status badge-won" v-else-if="b.bondIsGotPrize">Won</span>
@@ -105,46 +105,67 @@
                   </select>
                 </div>
               </div>
-              <hr class="my-3">
-              <h6 class="fw-bold mb-3">{{ labels.fieldSeal }}</h6>
-              <div class="row g-2 mb-3">
-                <div class="col-4">
-                  <label class="form-label">{{ labels.fieldDay }}</label>
-                  <select class="form-select" v-model="bondForm.bondLabelDay">
-                    <option value="">—</option>
-                    <option v-for="d in bengaliDays" :value="d">{{ d }}</option>
-                  </select>
-                </div>
-                <div class="col-4">
-                  <label class="form-label">{{ labels.fieldMonth }}</label>
-                  <select class="form-select" v-model="bondForm.bondLabelMonth">
-                    <option value="">—</option>
-                    <option v-for="m in bengaliMonths" :value="m">{{ m }}</option>
-                  </select>
-                </div>
-                <div class="col-4">
-                  <label class="form-label">{{ labels.fieldYear }}</label>
-                  <select class="form-select" v-model="bondForm.bondLabelYear">
-                    <option value="">—</option>
-                    <option v-for="y in bengaliYears" :value="y">{{ y }}</option>
-                  </select>
-                </div>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">{{ labels.fieldBank }}</label>
-                <input class="form-control" v-model="bondForm.bondLabelBankName" placeholder="সোনালী ব্যাংক">
-              </div>
-              <div class="mb-3">
-                <label class="form-label">{{ labels.fieldLocation }}</label>
-                <select class="form-select" v-model="bondForm.bondLabelBankLocation" @change="onLocationChange">
-                  <option value="">— নির্বাচন করুন —</option>
-                  <option v-for="loc in bondLocationsList" :value="loc">{{ loc }}</option>
-                </select>
-                <small class="text-muted">{{ labels.autoDbId }} {{ bondFormAutoDbId }}</small>
-              </div>
               <div class="mb-3">
                 <label class="form-label">{{ labels.fieldOwner }}</label>
-                <input class="form-control" v-model="bondForm.bondOwnerName" placeholder="মালিকের নাম">
+                <select class="form-select" v-model="bondForm.userBondBeneficiaryId">
+                  <option value="">— Beneficiary নির্বাচন করুন —</option>
+                  <option v-for="b in beneficiaryOptions" :key="b.id" :value="b.id">{{ b.beneficiaryName }}</option>
+                </select>
+              </div>
+              <div class="seal-toggle" data-bs-toggle="collapse" data-bs-target="#sealCollapse" role="button">
+                <span>{{ labels.fieldSeal }} (যদি প্রয়োজন হয়)</span>
+                <span class="seal-toggle-icon">+</span>
+              </div>
+              <div class="collapse" id="sealCollapse">
+                <div class="card card-body border-0 px-0 pt-0">
+                  <div class="row g-2 mb-3">
+                    <div class="col-4">
+                      <label class="form-label">{{ labels.fieldDay }}</label>
+                      <select class="form-select" v-model="bondForm.bondLabelDay">
+                        <option value="">—</option>
+                        <option v-for="d in bengaliDays" :value="d">{{ d }}</option>
+                      </select>
+                    </div>
+                    <div class="col-4">
+                      <label class="form-label">{{ labels.fieldMonth }}</label>
+                      <select class="form-select" v-model="bondForm.bondLabelMonth">
+                        <option value="">—</option>
+                        <option v-for="m in bengaliMonths" :value="m">{{ m }}</option>
+                      </select>
+                    </div>
+                    <div class="col-4">
+                      <label class="form-label">{{ labels.fieldYear }}</label>
+                      <select class="form-select" v-model="bondForm.bondLabelYear">
+                        <option value="">—</option>
+                        <option v-for="y in bengaliYears" :value="y">{{ y }}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">{{ labels.fieldBank }}</label>
+                    <div class="dropdown-search" ref="bankDropdown">
+                      <div class="dropdown-search-trigger" @click="toggleBankDropdown">
+                        <span>{{ bondForm.bondLabelBankName || '— ব্যাংক নির্বাচন করুন —' }}</span>
+                        <span class="dropdown-arrow">▾</span>
+                      </div>
+                      <div class="dropdown-search-menu" v-show="showBankDropdown">
+                        <input class="form-control form-control-sm dropdown-search-input" v-model="bankSearch" placeholder="সার্চ..." @click.stop>
+                        <div class="dropdown-search-list">
+                          <div class="dropdown-search-item" v-for="bank in filteredBanks" :key="bank" @click="selectBank(bank)">{{ bank }}</div>
+                          <div class="dropdown-search-item text-muted text-center" v-if="filteredBanks.length === 0">কোন ব্যাংক পাওয়া যায়নি</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">{{ labels.fieldLocation }}</label>
+                    <select class="form-select" v-model="bondForm.bondLabelBankLocation" @change="onLocationChange">
+                      <option value="">— নির্বাচন করুন —</option>
+                      <option v-for="loc in bondLocationsList" :value="loc">{{ loc }}</option>
+                    </select>
+                    <small class="text-muted">{{ labels.autoDbId }} {{ bondFormAutoDbId }}</small>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="modal-footer">

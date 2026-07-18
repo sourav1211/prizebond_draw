@@ -134,8 +134,8 @@ pageReady(function () {
           .then(function (winsData) {
             hideSpinner();
             self.matchBusy = false;
-            self.matchResults = winsData;
-            self.matchTotal = winsData.reduce(function (sum, w) { return sum + Number(w.wonPrizeAmount); }, 0);
+            self.matchResults = winsData || [];
+            self.matchTotal = (winsData || []).reduce(function (sum, w) { return sum + Number(w.wonPrizeAmount); }, 0);
 
             return db.collection(CURL.bondWonDetails).where('wonUserId', '==', userId).get();
           })
@@ -149,7 +149,7 @@ pageReady(function () {
             self.wins.sort(function (a, b) { return (b.wonMatchDate || '').localeCompare(a.wonMatchDate || ''); });
 
             if (self.matchResults.length === 0) {
-              alert(LABELS.general.match.noMatch);
+              Swal.fire({ icon: 'info', title: LABELS.general.match.noMatch, confirmButtonText: 'OK' });
             }
           })
           .catch(function (err) {

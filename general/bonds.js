@@ -16,26 +16,28 @@ pageReady(function () {
           bondSerialNumber: '', bondSeriesFirst: '', bondSeriesSecond: '',
           bondLabelDay: '', bondLabelMonth: '', bondLabelYear: '',
           bondLabelBankName: '', bondLabelBankLocation: '',
-          bondOwnerName: ''
+          bondOwnerName: '', userBondBeneficiaryId: ''
         },
         bondBusy: false,
         bondFormAutoDbId: '—',
         bondSeriesFirstList: [],
         bondSeriesSecondList: [],
         bondLocationsList: [],
+        beneficiaryOptions: [],
         bengaliMonths: bengaliMonths,
         bengaliDays: bengaliDays,
         bengaliYears: bengaliYears,
         rejectFormBond: null,
         rejectFormReason: '',
-        bondDetail: null
+        bondDetail: null,
+        showBankDropdown: false,
+        bankSearch: ''
       };
     },
     mounted: function () {
       var self = this;
       var pre = document.getElementById('pre-app-loading');
       if (pre) pre.style.display = 'none';
-      self.bondForm.bondOwnerName = self.currentUser.userName;
       // Load reference data
       loadBondSeries(self, function (firstList, secondList) {
         self.bondSeriesFirstList = firstList;
@@ -49,8 +51,32 @@ pageReady(function () {
         })
         .catch(function () {});
       self.loadBonds();
+      self.loadBeneficiaries();
+      document.addEventListener('click', self.handleOutsideClick);
+    },
+    beforeDestroy: function () {
+      document.removeEventListener('click', this.handleOutsideClick);
+    },
+    computed: {
+      filteredBanks: function () {
+        var q = (this.bankSearch || '').toLowerCase();
+        return BANGLADESH_BANKS.filter(function (b) { return b.toLowerCase().indexOf(q) >= 0; });
+      }
     },
     methods: {
+      toggleBankDropdown: function () {
+        this.showBankDropdown = !this.showBankDropdown;
+        if (this.showBankDropdown) this.bankSearch = '';
+      },
+      selectBank: function (bank) {
+        this.bondForm.bondLabelBankName = bank;
+        this.showBankDropdown = false;
+        this.bankSearch = '';
+      },
+      handleOutsideClick: function (e) {
+        var el = this.$refs.bankDropdown;
+        if (el && !el.contains(e.target)) this.showBankDropdown = false;
+      },
       loadBonds: function () {
         var self = this;
         withLoading(db.collection(CURL.userBonds)
@@ -66,13 +92,30 @@ pageReady(function () {
           })
           .catch(function (err) { alert('Error: ' + err.message); });
       },
+      loadBeneficiaries: function () {
+        var self = this;
+        db.collection(CURL.userBondBeneficiary)
+          .where('userId', '==', self.currentUser.id)
+          .get()
+          .then(function (snapshot) {
+            self.beneficiaryOptions = [];
+            snapshot.forEach(function (doc) {
+              var d = doc.data();
+              d.id = doc.id;
+              self.beneficiaryOptions.push(d);
+            });
+          })
+          .catch(function (err) { console.error(err); });
+      },
       showAddModal: function () {
+        var userName = this.currentUser.userFullName || this.currentUser.userName;
+        var match = this.beneficiaryOptions.find(function (b) { return b.beneficiaryName === userName; });
         this.bondForm = {
           isEdit: false, id: '',
           bondSerialNumber: '', bondSeriesFirst: '', bondSeriesSecond: '',
           bondLabelDay: '', bondLabelMonth: '', bondLabelYear: '',
           bondLabelBankName: '', bondLabelBankLocation: '',
-          bondOwnerName: this.currentUser.userName
+          bondOwnerName: '', userBondBeneficiaryId: match ? match.id : ''
         };
         this.bondFormAutoDbId = '—';
         var el = document.getElementById('bondModal');
@@ -103,18 +146,22 @@ pageReady(function () {
       },
       saveBond: function () {
         var self = this;
-        if (!self.bondForm.bondSerialNumber || !self.bondForm.bondLabelDay || !self.bondForm.bondLabelMonth || !self.bondForm.bondLabelYear || !self.bondForm.bondLabelBankLocation) {
+        if (!self.bondForm.bondSerialNumber) {
           alert(self.labels.fillAll); return;
         }
         self.bondBusy = true;
         var dateStr = self.bondForm.bondLabelDay + ' ' + self.bondForm.bondLabelMonth + ' ' + self.bondForm.bondLabelYear;
         var combinedSeries = (self.bondForm.bondSeriesFirst + ' ' + self.bondForm.bondSeriesSecond).trim();
+        // Look up beneficiary name
+        var selectedBeneficiary = self.beneficiaryOptions.find(function (b) { return b.id === self.bondForm.userBondBeneficiaryId; });
+        var ownerName = selectedBeneficiary ? selectedBeneficiary.beneficiaryName : (self.bondForm.isEdit ? self.bondForm.bondOwnerName : (self.currentUser.userFullName || self.currentUser.userName));
         var data = {
           bondSerialNumber: self.bondForm.bondSerialNumber, bondSerialNumberSequence: combinedSeries,
           bondLabelDay: self.bondForm.bondLabelDay, bondLabelMonth: self.bondForm.bondLabelMonth,
           bondLabelYear: self.bondForm.bondLabelYear, bondLabelDate: dateStr,
           bondLabelBankName: self.bondForm.bondLabelBankName, bondLabelBankLocation: self.bondForm.bondLabelBankLocation,
-          bondOwnerName: self.bondForm.bondOwnerName || self.currentUser.userName,
+          bondOwnerName: ownerName,
+          userBondBeneficiaryId: self.bondForm.userBondBeneficiaryId || '',
           bondUpdateDate: getToday(), bondUpdateBy: self.currentUser.id
         };
 
@@ -131,14 +178,22 @@ pageReady(function () {
           data.bondOwnerEmail = self.currentUser.userEmail || '';
           data.bondIsActive = 1; data.bondIsGotPrize = 0; data.bondDrawNumbersId = '';
           data.bondIsEncashThePrize = 0; data.bondCashEncashDate = '';
-          data.bondInsertDate = getToday(); data.bondInsertBy = self.currentUser.id;
+          var now = new Date();
+          var h = now.getHours(), ampm = h >= 12 ? 'PM' : 'AM';
+          h = h % 12 || 12;
+          var dt = ('0'+now.getDate()).slice(-2) + '-' + ('0'+(now.getMonth()+1)).slice(-2) + '-' + now.getFullYear() + ' ' + h + ':' + ('0'+now.getMinutes()).slice(-2) + ' ' + ampm;
+          data.bondInsertDate = dt; data.bondInsertBy = self.currentUser.id;
 
           withLoading(db.collection(CURL.userBonds).add(data))
             .then(function () {
               self.bondBusy = false; closeModal('bondModal'); self.loadBonds();
+              var isDbIdValid = self.bondFormAutoDbId && self.bondFormAutoDbId !== '—';
+              var swalHtml = isDbIdValid
+                ? 'বন্ড Db ID: <br><strong style="font-size:1.8em;">' + self.bondFormAutoDbId + '</strong>'
+                : 'বন্ড নম্বর: <br><strong style="font-size:1.8em;">' + self.bondForm.bondSerialNumber + '</strong>';
               Swal.fire({
                 icon: 'success', title: self.labels.saved,
-                html: 'বন্ড Db ID: <br><strong style="font-size:1.8em;">' + self.bondFormAutoDbId + '</strong>',
+                html: swalHtml,
                 confirmButtonText: 'OK', allowOutsideClick: false, allowEscapeKey: false
               });
             })
@@ -152,7 +207,9 @@ pageReady(function () {
           bondSeriesFirst: parts[0] || '', bondSeriesSecond: parts[1] || '',
           bondLabelDay: bond.bondLabelDay, bondLabelMonth: bond.bondLabelMonth,
           bondLabelYear: bond.bondLabelYear, bondLabelBankName: bond.bondLabelBankName,
-          bondLabelBankLocation: bond.bondLabelBankLocation, bondOwnerName: bond.bondOwnerName || ''
+          bondLabelBankLocation: bond.bondLabelBankLocation,
+          bondOwnerName: bond.bondOwnerName || '',
+          userBondBeneficiaryId: bond.userBondBeneficiaryId || ''
         };
         this.bondFormAutoDbId = bond.bondDbId;
         var el = document.getElementById('bondModal');

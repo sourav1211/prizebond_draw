@@ -75,7 +75,15 @@ pageReady(function () {
           withLoading(db.collection(CURL.users).add({
             userFullName: self.form.userFullName, userName: self.form.userName, userPassword: self.form.userPassword, userEmail: self.form.userEmail || '', userIsAdmin: self.form.userIsAdmin === 1, insertDate: insertDate
           }))
-            .then(function () {
+            .then(function (docRef) {
+              var user = getSession();
+              db.collection(CURL.userBondBeneficiary).add({
+                userId: docRef.id,
+                beneficiaryName: self.form.userFullName,
+                isActive: 1,
+                insertDate: insertDate,
+                insertBy: user ? (user.userFullName || user.userName) : ''
+              }).catch(function (err) { console.error('Beneficiary auto-create failed:', err); });
               self.busy = false;
               closeModal('userModal');
               self.loadUsers();
