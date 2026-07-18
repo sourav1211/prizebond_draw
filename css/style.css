@@ -11,6 +11,7 @@ body {
   background: #f0f2f5;
   min-height: 100vh;
   direction: ltr;
+  overflow: auto !important;
 }
 
 /* Login Styles */
@@ -267,7 +268,7 @@ html, body {
   background: #fff;
   border-radius: 12px;
   padding: 1.5rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 3.5rem;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
 
