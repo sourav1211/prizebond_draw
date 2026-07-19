@@ -192,44 +192,53 @@ pageReady(function () {
           });
       },
       encashWin: function (win) {
-        if (!confirm(LABELS.general.match.confirmEncash + ' (' + this.formatNumber(win.wonPrizeAmount) + ' টাকা)')) return;
         var self = this;
-        var today = getToday();
+        Swal.fire({
+          title: LABELS.general.match.confirmEncash,
+          text: '(' + formatNumber(win.wonPrizeAmount) + ' টাকা)',
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'হ্যাঁ',
+          cancelButtonText: 'না'
+        }).then(function (result) {
+          if (!result.isConfirmed) return;
+          var today = getToday();
 
-        db.collection(CURL.bondWonDetails).doc(win.id).update({
-          wonIsEncashed: 1, wonEncashDate: today, wonUpdateDate: today, wonUpdateBy: self.currentUser.id
-        })
-          .then(function () {
-            return db.collection(CURL.userBonds).doc(win.wonBondId).update({
-              bondIsEncashThePrize: 1, bondCashEncashDate: today, bondUpdateDate: today, bondUpdateBy: self.currentUser.id
-            });
+          db.collection(CURL.bondWonDetails).doc(win.id).update({
+            wonIsEncashed: 1, wonEncashDate: today, wonUpdateDate: today, wonUpdateBy: self.currentUser.id
           })
-          .then(function () {
-            return Promise.all([
-              db.collection(CURL.bondWonDetails).where('wonUserId', '==', self.currentUser.id).get(),
-              db.collection(CURL.drawNumbers).get()
-            ]);
-          })
-          .then(function (results) {
-            var dnMap = {};
-            results[1].forEach(function (doc) {
-              var d = doc.data();
-              dnMap[doc.id] = d.drawMonthYearId;
-            });
-            var drawNumMap = {};
-            self.draws.forEach(function (d) { drawNumMap[d.id] = d.drawNumber; });
+            .then(function () {
+              return db.collection(CURL.userBonds).doc(win.wonBondId).update({
+                bondIsEncashThePrize: 1, bondCashEncashDate: today, bondUpdateDate: today, bondUpdateBy: self.currentUser.id
+              });
+            })
+            .then(function () {
+              return Promise.all([
+                db.collection(CURL.bondWonDetails).where('wonUserId', '==', self.currentUser.id).get(),
+                db.collection(CURL.drawNumbers).get()
+              ]);
+            })
+            .then(function (results) {
+              var dnMap = {};
+              results[1].forEach(function (doc) {
+                var d = doc.data();
+                dnMap[doc.id] = d.drawMonthYearId;
+              });
+              var drawNumMap = {};
+              self.draws.forEach(function (d) { drawNumMap[d.id] = d.drawNumber; });
 
-            self.wins = [];
-            results[0].forEach(function (doc) {
-              var d = doc.data();
-              d.id = doc.id;
-              d.wonDrawNumberDisplay = d.wonDrawNumber || drawNumMap[dnMap[d.wonDrawNumbersId]] || d.wonBondDbId || '—';
-              self.wins.push(d);
-            });
-            self.wins.sort(function (a, b) { return (b.wonMatchDate || '').localeCompare(a.wonMatchDate || ''); });
-            Swal.fire({ icon: 'success', title: LABELS.general.match.successEncash, confirmButtonText: 'OK' });
-          })
-          .catch(function (err) { alert('Error: ' + err.message); });
+              self.wins = [];
+              results[0].forEach(function (doc) {
+                var d = doc.data();
+                d.id = doc.id;
+                d.wonDrawNumberDisplay = d.wonDrawNumber || drawNumMap[dnMap[d.wonDrawNumbersId]] || d.wonBondDbId || '—';
+                self.wins.push(d);
+              });
+              self.wins.sort(function (a, b) { return (b.wonMatchDate || '').localeCompare(a.wonMatchDate || ''); });
+              Swal.fire({ icon: 'success', title: LABELS.general.match.successEncash, confirmButtonText: 'OK' });
+            })
+            .catch(function (err) { alert('Error: ' + err.message); });
+        });
       }
     }
   });

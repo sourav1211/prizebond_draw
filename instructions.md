@@ -493,3 +493,95 @@ Create `general/bondBeneficiary.html` + `general/bondBeneficiary.js`:
 - Add "বন্ড মালিকানা তালিকা" menu item to general sidebar section in `header.html`
 - Add `bondBeneficiary.html` to `menuMap` in `page-init.js` with general menu ID
 - Add `userBondBeneficiary: 'userBondBeneficiary'` to `constraintUrl.js`
+
+---
+
+# instruction No. 10
+# instruction date: 19-07-2026
+
+## Navbar — Display userFullName Instead of userName
+- In `common/page-init.js`, show `userFullName` on navbar (instead of `userName`)
+- This resolves Bengali display issues where `userName` might not render correctly
+
+## Auto-Create Beneficiary on New User
+- In `admin/users.js`, when a new user is created, auto-create a beneficiary in `userBondBeneficiary` with `beneficiaryName = userFullName` (fire-and-forget, no blocking)
+- This ensures every user automatically has a matching beneficiary for bond ownership
+
+## Bond Modal — Collapsible Seal Section
+- Bond seal details (day/month/year/bank/location) are now collapsed behind a toggle in `general/bonds.html`
+- Toggle: full-width div with "(+) বন্ডের সিলের বিবরণ (যদি প্রয়োজন হয়)"
+- Uses Bootstrap collapse — validation no longer requires seal fields
+
+## Bond Modal — Searchable Bank Dropdown
+- Bank name field changed from text input to custom searchable dropdown
+- All 61 scheduled banks of Bangladesh from `BANGLADESH_BANKS` array in `common/constraints.js`
+- Click-outside handler closes dropdown
+- Filterable via `bankSearch` input field
+
+## Bond Modal — Beneficiary Dropdown for Owner Name
+- Owner name field changed to `<select>` dropdown from `userBondBeneficiary` (filtered by current user)
+- Auto-selects the beneficiary matching logged-in user's `userFullName`
+- Saves `userBondBeneficiaryId` FK and denormalized `bondOwnerName`
+
+## seedBondSeries() Removed
+- `seedBondSeries()` function removed from `common/common.js`
+- `loadBondSeries()` reads existing data from DB only — returns empty arrays if collection empty
+- No more auto-seeding of `bondSeries` collection on first load
+
+## bondInsertDate Format
+- `bondInsertDate` now stored as `dd-mm-yyyy hh:mm AM` (was just `getToday()` which returned `dd-mm-yyyy`)
+- Uses the same timestamp pattern as other datetime fields
+
+## historyInsertDate Format
+- `historyInsertDate` in `drawBondMatchingHistory` now stored as `dd-mm-yyyy hh:mm AM` (was `getToday()`)
+
+## Match Page — Swal Fixes
+- No-match message changed from `alert()` to `Swal.fire()` for better UX
+- `winsData` defaulted to `[]` to prevent `.reduce()` crash on undefined
+
+## Draw Numbers View — Remove Series Column
+- Removed সিরিজ column header and data cell from the table on `admin/draw-numbers-view.html`
+- Updated colspan from 4 to 5 (now 5 columns: #, Serial, Prize, Amount, Action)
+
+## Draw Numbers View — Edit Modal
+- Added edit button column in table
+- Added modal with fields: serial number (text), prize tier (dropdown: ১ম/২য়/৩য়), amount (number)
+- Series field not shown in edit modal
+- On save: updates Firestore document and local array, shows success swal
+
+## Match Results — Show Draw Number Instead of DB ID
+- In `general/match.html`, both tables show **ড্র** (draw number like "৯৮ তম") instead of Db ID
+- Data flow:
+  - `matchAll()`: finds selected draw's `drawNumber` from loaded draws, includes `wonDrawNumber` in `winsData` and in Firestore write
+  - `loadData()`: fetches `drawNumbers` in parallel, builds lookup (`drawNumbersDocId → drawNumber`), assigns `wonDrawNumberDisplay`
+  - Old wins without `wonDrawNumber` fallback via `wonDrawNumbersId → drawMonthYearId → drawNumber`
+- Same lookup applied in `encashWin()` reload
+
+## Pending Dashboard — Only Count Active Bonds
+- **`general/dashboard.js`**: Removed all-bonds fetch; pending count now uses only active bond IDs
+- **`general/pending-drilldown.js`**: Bonds array filters to `bondIsActive == 1` only
+- **`general/pending-details.js`**: Firestore query adds `.where('bondIsActive', '==', 1)` so only active bonds shown
+
+## Pending Details Table — Remove DB ID and Bank Columns
+- Removed `colDbId` and `colBank` header + data cells from `general/pending-details.html`
+- Updated colspan from 6 → 4
+- Updated `getPg` search fields to only search `bondSerialNumber` and `bondSerialNumberSequence`
+
+## Bond Serial Number — Unique Validation
+- In `general/bonds.js`, `saveBond()` now queries Firestore for any bond (active or inactive) with same `bondSerialNumber` for this user before saving
+- On edit mode, current bond's ID is excluded from duplicate check
+- Shows `"এই বন্ড নম্বর ইতিমধ্যে বিদ্যমান"` if duplicate — label added to `common/constraints.js` bonds section
+
+## Bond Serial Number — Numeric-Only Input
+- Added Vue watcher on `bondForm.bondSerialNumber` that strips all non-digit characters (`val.replace(/\D/g, '')`) on every input
+
+## Bond Modal — Mandatory Fields
+- Three fields now mandatory (marked with `*` and `required` attribute): বন্ড নম্বর, সিরিজের প্রথম অক্ষর, সিরিজের দ্বিতীয় অক্ষর
+- Validation in `saveBond()` checks all three are filled before proceeding
+
+## Logout Icon (Replace Text)
+- `common/header.html`: Replaced "লগআউট" button text with inline SVG door-with-arrow icon (same style as Bootstrap Icons `box-arrow-right`)
+
+## BRS Updated to v3.3
+- Full `BRS_PrizeBond_Match_System_v2.0.md` updated with all changes above
+- Version bumped from 3.2 → 3.3 (date: 2026-07-19)

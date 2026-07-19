@@ -5,8 +5,8 @@
 | **Metadata** | |
 |---|---|
 | **Project Name** | Prize Bond Match System |
-| **Version** | 3.2 |
-| **Date** | 2026-07-18 |
+| **Version** | 3.3 |
+| **Date** | 2026-07-19 |
 | **Prepared By** | System Analyst |
 | **Platform** | Web (Mobile-first, runs on any browser — Android, iOS, Desktop). Accessible via Firebase Hosting URL. |
 | **Tech Stack** | HTML5, CSS3, Vue.js 2.x, Bootstrap 5, pdf.js, SweetAlert2, SheetJS (xlsx) — all libraries downloaded locally (no CDN) |
@@ -29,7 +29,7 @@ The user's father owns a large number of Tk. 100 prize bonds. Every time Banglad
 - Providing a one-click matching mechanism that instantly highlights winning bonds, their prize amounts, and tracks encashment status.
 
 ### 1.3 Scope
-- In-scope: Multi-role login, user management (admin creates users), bond management, draw result PDF upload (Bengali), number extraction and parsing, matching engine, win tracking, encashment tracking, dashboard with drill-down.
+- In-scope: Multi-role login, user management (admin creates users), bond management, draw result PDF upload (Bengali), number extraction and parsing, matching engine, win tracking, encashment tracking, dashboard with drill-down, bond beneficiary management.
 - Out-of-scope: Payment processing, physical bond verification, multi-currency support, Firebase Authentication (simple custom auth).
 
 ---
@@ -87,11 +87,11 @@ prizebond-draw/
 │   ├── page-init.js                  ← Header/footer injection, auth guard, sidebar toggle, layout fix (moves #pageApp into #mainContent), footer text
 │   ├── common.js                     ← Firebase init, session mgmt, spinner, withLoading()
 │   ├── constraintUrl.js              ← Firestore collection path constants
-│   ├── constraints.js                ← All UI label key-value mappings (Bengali)
+│   ├── constraints.js                ← All UI label key-value mappings (Bengali) + BANGLADESH_BANKS array (61 banks)
 │   ├── utils.js                      ← Helper functions (filter, paginate, export, Bengali nums)
 │   └── header.html                   ← Top bar + sidebar navigation drawer (opened divs closed by footerContainer text)
 ├── css/
-│   └── style.css                     ← Custom styles (layout, sidebar, cards, loading overlay)
+│   └── style.css                     ← Custom styles (layout, sidebar, cards, loading overlay, seal-toggle, dropdown-search)
 ├── js/
 │   ├── login.js                      ← Login Vue instance logic
 │   └── lib/                          ← Downloaded libraries (no CDN)
@@ -106,6 +106,7 @@ prizebond-draw/
 │       └── sweetalert2.min.js        ← SweetAlert2 for modals/alerts
 ├── firebase.json
 ├── .firebaserc
+├── serve.json                        ← cleanUrls: false for npx serve compatibility
 ├── scripts_firebase.txt
 ├── BRS_PrizeBond_Match_System_v1.0.md
 ├── BRS_PrizeBond_Match_System_v2.0.md
@@ -126,18 +127,25 @@ prizebond-draw/
 - `.menu-item` CSS added `text-decoration: none` — removes default underline on sidebar links.
 - All paths use absolute paths (leading `/`) — sidebar `href`, `fetch()` URLs, and `window.location.href` redirects work from any subdirectory.
 - "বিস্তারিত" button changed from `@click` + `window.location.href` (broken on `serve`) to native `<a :href="'pending-details.html?drawId=' + d.id">` — works on both Firebase and local `serve`.
+- `serve.json` added with `"cleanUrls": false` — prevents `npx serve` from stripping `.html` and query params.
+
 | Decision | Description |
 |---|---|
 | **Multi-page architecture** | Each feature is a separate `.html` + `.js` pair (12 pages total). No SPA — full page navigation. |
 | **Common header/footer** | `common/header.html` injected via `fetch()` + DOM on every page load. `#pageApp` is moved inside `#mainContent` by `page-init.js` for proper flex layout. Footer ("Developed by : S.M.FAZLE RABBI") created dynamically in `page-init.js`. |
 | **Session via sessionStorage** | User object stored as JSON in `sessionStorage` key `prizebond_session`. Auth guard in `page-init.js` checks on every page and redirects to `/login.html` if missing. |
-| **Page IDs via query params** | Identifiers like `drawId` passed via URL query params (e.g. `draw-numbers.html?drawId=xxx`), read via `getQueryParam()`. `serve.json` with `"cleanUrls": false` prevents `npx serve` from stripping `.html` and query params. |
+| **Page IDs via query params** | Identifiers like `drawId` passed via URL query params (e.g. `draw-numbers.html?drawId=xxx`), read via `getQueryParam()`. |
 | **Firebase Firestore** | Real-time, scalable no-SQL, unlimited reads/writes on free tier, JSON-native structure |
 | **Custom auth (no Firebase Auth)** | Simple — check userName+password against `users` collection |
 | **Prefix naming for all fields** | Clear ownership (bond*, draw*, won*, history*, user*) |
 | **`bondDbId` with location-sequential pattern** | Father writes this number on physical bond for quick lookup |
 | **`drawBondMatchingHistory` table** | Track which bonds have been matched against which draws — enables incremental matching |
 | **Loading spinner interceptor** | Global `showSpinner()`/`hideSpinner()` with counter to manage concurrent requests. `withLoading()` wrapper auto-shows/hides spinner around any promise. |
+| **`userFullName` on navbar** | Navbar shows `userFullName` (not `userName`) — resolves Bengali display properly |
+| **`bondInsertDate` / `historyInsertDate` format** | Stored as `dd-mm-yyyy hh:mm AM` for precise timestamp tracking |
+| **`seedBondSeries()` removed** | `bondSeries` collection no longer auto-seeded; `loadBondSeries()` reads existing data only |
+| **BANGLADESH_BANKS static array** | All 61 scheduled banks of Bangladesh listed in `constraints.js` — no Firestore dependency |
+| **Auto-beneficiary on user creation** | When admin creates a new user, a beneficiary with `beneficiaryName = userFullName` is auto-created in `userBondBeneficiary` |
 
 ---
 
@@ -158,6 +166,7 @@ prizebond-draw/
 | userPassword | string | Plain text password |
 | userIsAdmin | boolean | true = admin, false = general user |
 | userEmail | string | Optional |
+| userFullName | string | Full name in Bengali — displayed on navbar instead of userName |
 
 ---
 
@@ -207,24 +216,25 @@ prizebond-draw/
 |---|---|---|---|
 | bondId | autoId | — | Firestore auto-generated |
 | bondUserId | string | — | FK → users.userId |
-| bondSerialNumber | string | — | English digits only (e.g. "94048576") |
-| bondSerialNumberSequence | string | — | Bengali prefix (e.g. "খ ঘ") |
+| bondSerialNumber | string | — | English digits only (e.g. "94048576") — **unique per user** (validated across active & inactive) |
+| bondSerialNumberSequence | string | — | Bengali prefix (e.g. "খ ঘ") — **mandatory** |
 | bondLabelDay | string | — | Bengali day (e.g. "১০") |
 | bondLabelMonth | string | — | Bengali month (e.g. "জানুয়ারী") |
 | bondLabelYear | string | — | Bengali year (e.g. "১৯৯৯") |
 | bondLabelDate | string | — | Auto-combined: "১০ জানুয়ারী ১৯৯৯" |
-| bondLabelBankName | string | — | Name of bank |
+| bondLabelBankName | string | — | Name of bank (selected from searchable dropdown of 61 scheduled banks) |
 | bondLabelBankLocation | string | — | Location (e.g. "রাজশাহী") |
 | bondDbId | string | auto | Location-sequential ID (e.g. "RAJ00001") |
 | bondOwnerEmail | string | — | Owner's email |
-| bondOwnerName | string | — | Owner's name |
+| bondOwnerName | string | — | Owner's name (denormalized from beneficiary) |
+| userBondBeneficiaryId | string | — | FK → userBondBeneficiary.id |
 | bondIsActive | 0/1 | **1** | 0 = won or deactivated |
 | bondIsGotPrize | 0/1 | **0** | 1 = matched with a draw number |
 | bondDrawNumbersId | string | **""** | FK → drawNumbers.drawId when matched |
 | bondIsEncashThePrize | 0/1 | **0** | 1 = prize money collected |
 | bondCashEncashDate | string | **""** | dd-mm-yyyy when encashed |
 | bondRejectReason | string | **""** | Reason for rejection by user |
-| bondInsertDate | date | — | |
+| bondInsertDate | string | — | dd-mm-yyyy hh:mm AM |
 | bondUpdateDate | date | — | |
 | bondInsertBy | string | — | userId |
 | bondUpdateBy | string | — | userId |
@@ -243,6 +253,11 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 - UI: 3 Bengali dropdowns (Day 1-31, Month জানুয়ারী-ডিসেম্বর, Year)
 - Stored as 4 columns: `bondLabelDay`, `bondLabelMonth`, `bondLabelYear`, `bondLabelDate` (auto-combined)
 
+#### Bond Serial Number Validation
+- **Numeric-only:** Input field strips all non-digit characters on every keystroke (`/\D/g`)
+- **Unique per user:** Before saving, system checks all bonds (active + inactive) for duplicate `bondSerialNumber` under same `bondUserId`
+- **Mandatory fields:** বন্ড নম্বর, সিরিজের প্রথম অক্ষর, সিরিজের দ্বিতীয় অক্ষর — all three required, visually marked with `*`
+
 ---
 
 ### 3.5 Collection: `bondWonDetails` (prefix: won)
@@ -253,6 +268,7 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | wonUserId | string | — | FK → users.userId |
 | wonBondId | string | — | FK → userBonds.bondId |
 | wonBondDbId | string | — | Copy from userBonds (for physical lookup) |
+| wonDrawNumber | string | — | Draw number (e.g. "৯৮ তম") — displayed in match results instead of DB ID |
 | wonDrawNumbersId | string | — | FK → drawNumbers.drawId |
 | wonSerialNumber | string | — | Copy of winning serial number |
 | wonSerialNumberSequence | string | — | Copy of winning prefix |
@@ -276,7 +292,7 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | isFirst | boolean | true = available as first character dropdown, false = second character only |
 | orderBy | number | Sort order for dropdown display |
 
-**Auto-seeded** on first load with Bengali alphabet characters.
+**Note:** No longer auto-seeded on first load. Admin must seed manually if needed via Firestore console. `loadBondSeries()` reads existing data only.
 
 ---
 
@@ -298,7 +314,7 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | historyUserBondsId | string | FK → userBonds.bondId |
 | historyDrawMonthYearId | string | FK → drawMonthYear.drawMonthYearId |
 | historyDate | string | dd-mm-yyyy (system date) |
-| historyInsertDate | date | |
+| historyInsertDate | string | dd-mm-yyyy hh:mm AM |
 | historyInsertBy | string | userId |
 
 **Purpose:** Records every bond that has been processed against a draw. Enables incremental matching — only new/unmatched bonds are checked on subsequent "Match All" clicks.
@@ -320,6 +336,8 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 
 **Purpose:** Stores bond beneficiaries — individuals entitled to claim bond prize money. Each beneficiary is linked to a user (userId FK → users). Used for tracking who owns or benefits from a bond.
 
+**Auto-creation:** When admin creates a new user on `admin/users.html`, a beneficiary is automatically created with `beneficiaryName = userFullName` (fire-and-forget).
+
 ---
 
 ## 4. Functional Requirements
@@ -328,47 +346,61 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | ID | FR-01 |
 |---|---|
 | **Title** | Login & Role Routing |
-| **Description** | App starts at `login.html` (standalone page — no header/footer/sidebar, only login form with animated stars background). User enters userName + password → system queries `users` collection WHERE `userName`. If match found, save session to `sessionStorage`, then redirect: admin → `/admin/dashboard.html`, general user → `/general/dashboard.html`. Invalid credentials show error. |
+| **Description** | App starts at `login.html` (standalone page — no header/footer/sidebar, only login form with animated stars background). User enters userName + password → system queries `users` collection WHERE `userName`. If match found, save session to `sessionStorage`, then redirect: admin → `/admin/dashboard.html`, general user → `/general/dashboard.html`. Invalid credentials show error. Navbar shows `userFullName` (not `userName`). Logout button shows an SVG door-with-arrow icon (no text). |
 | **Auth guard** | Every page (except login) calls `pageReady()` which checks session on load → redirects to `/login.html` if not authenticated. |
 
 ### FR-02: Admin — User Management
 | ID | FR-02 |
 |---|---|
 | **Title** | User CRUD (Admin only) |
-| **Description** | Admin can create new users (admin or general), edit name/email/role, or delete users. New user is inserted into `users` collection. |
+| **Page** | `admin/users.html` + `admin/users.js` |
+| **Description** | Admin can create new users (admin or general), edit name/email/role, or delete users. New user is inserted into `users` collection. On create, a beneficiary with `beneficiaryName = userFullName` is auto-created in `userBondBeneficiary` (fire-and-forget, no blocking). |
 
 ### FR-03: Admin — Draw Management
 | ID | FR-03 |
 |---|---|
 | **Title** | Draw Month/Year & Number Entry |
+| **Page** | `admin/draws.html`, `admin/draw-numbers.html`, `admin/draw-numbers-list.html`, `admin/draw-numbers-view.html` |
 | **Description** | Admin creates a new `drawMonthYear` entry (month, year, publish date, expire date, draw number) on `admin/draws.html`. Then adds draw numbers on `admin/draw-numbers.html` (scoped to a specific draw via `?drawId=` query param) with two tabs: |
 | | **(Tab 1) PDF Upload:** Upload a Bangladesh Bank draw result PDF → pdf.js extracts Bengali text → converts Bengali digits to English digits (6-7 digits) + extracts Bengali prefix/series → **shows editable preview table** with all extracted data (each row: serialNumber, series, prizeTier, amount). Admin can edit any field, delete rows, then click **"Confirm"** to save to `drawNumbers`. |
-| | **(Tab 2) Manual Input:** Three fields: **সিরিয়াল** (number text), **প্রাইজ** (prize tier dropdown), **টাকা** (amount number). **যোগ করুন** button adds to preview. On add: সিরিয়াল resets, প্রাইজ and টাকা retain values. Preview table shows only serial, prize, amount (no series column — series saved as empty string). Preview supports pagination (50/page). |
-| | **Navigation:** `admin/draws.html` → "Add Numbers" button → `admin/draw-numbers.html?drawId=xxx`. After numbers saved, admin can also view saved numbers on `admin/draw-numbers-view.html?drawId=xxx` which has a "নতুন নম্বর দিন" button back to add screen. |
+| | **(Tab 2) Manual Input:** Three fields: **সিরিয়াল** (number text), **প্রাইজ** (prize tier dropdown), **টাকা** (amount number). **যোগ করুন** button adds to preview. Preview table shows only serial, prize, amount (no series column — series saved as empty string). Preview supports pagination (50/page). |
+| | **Navigation:** `admin/draws.html` → "Add Numbers" button → `admin/draw-numbers.html?drawId=xxx`. After numbers saved, admin can also view saved numbers on `admin/draw-numbers-view.html?drawId=xxx` which has an edit button per row (modal with serial number, prize tier dropdown, amount; series field not shown). |
 
 ### FR-04: General User — Bond Management
 | ID | FR-04 |
 |---|---|
 | **Title** | Bond CRUD (General User) |
-| **Page** | `general/bonds.html` |
-| **Description** | User can add new bonds (serial number, series as two Bengali dropdowns: first char + second char, day/month/year in Bengali, bank name, location dropdown from `bondLabelLocation`). `bondDbId` auto-generated from location prefix. User can **view** (detail overlay), **edit** (modal with pre-filled data, keeps bondDbId), **reject** (opens reason modal, marks `bondIsActive=0` with `bondRejectReason`), and **delete** bonds. Rejected bonds show "রিজেক্ট" badge with reason as tooltip. |
+| **Page** | `general/bonds.html` + `general/bonds.js` |
+| **Description** | User can add new bonds with the following fields: |
+| | **বন্ড নম্বর** (mandatory, validated: numeric-only on input, unique per user across all bonds), |
+| | **সিরিজের প্রথম অক্ষর** (mandatory — dropdown from `bondSeries`), |
+| | **সিরিজের দ্বিতীয় অক্ষর** (mandatory — dropdown from `bondSeries`), |
+| | **মালিকের নাম** (dropdown from `userBondBeneficiary` — auto-selects the beneficiary matching logged-in user's `userFullName`), |
+| | **বন্ডের সিলের বিবরণ** (collapsible section — toggled by clicking "(+) বন্ডের সিলের বিবরণ (যদি প্রয়োজন হয়)"): দিন, মাস, বছর (Bengali dropdowns), ব্যাংকের নাম (searchable dropdown of 61 scheduled banks from static `BANGLADESH_BANKS` array), লোকেশন (dropdown from `bondLabelLocation`). |
+| | `bondDbId` auto-generated from location prefix. User can **view** (detail overlay), **edit** (modal with pre-filled data, keeps bondDbId), **reject** (opens reason modal, marks `bondIsActive=0` with `bondRejectReason`), and **delete** bonds. |
+| | **Validation:** Save aborts if serial number, series first, or series second is empty; if serial number is duplicate (active or inactive); serial number auto-strips non-digit characters. |
 
 ### FR-05: Matching Engine
 | ID | FR-05 |
 |---|---|
 | **Title** | Incremental Bond Matching |
+| **Page** | `general/match.html` + `general/match.js` |
 | **Description** | User selects a `drawMonthYear` → clicks "Match All". System: |
 | | 1. Fetches `userBonds` WHERE `bondIsActive = 1` |
 | | 2. Excludes bonds already in `drawBondMatchingHistory` for this draw |
 | | 3. For each unmatched bond, checks if `bondSerialNumber` matches any `drawSerialNumber` in this draw |
-| | 4. Match → INSERT `bondWonDetails`, UPDATE `userBonds` (isActive=0, isGotPrize=1, bondDrawNumbersId=drawId) |
-| | 5. Every checked bond → INSERT `drawBondMatchingHistory` |
+| | 4. Match → INSERT `bondWonDetails` (includes `wonDrawNumber` from draw), UPDATE `userBonds` (isActive=0, isGotPrize=1, bondDrawNumbersId=drawId) |
+| | 5. Every checked bond → INSERT `drawBondMatchingHistory` (historyInsertDate: `dd-mm-yyyy hh:mm AM`) |
+| | **Immediate results:** Top table shows matched bonds with their ড্র number (not DB ID), serial number, series, prize tier, amount, and total. |
+| | **পুরস্কারের তালিকা:** Bottom table shows all wins with pagination — ড্র column (draw number) instead of DB ID. |
+| | **No-match message:** Uses `Swal.fire()` (not `alert()`). |
 
 ### FR-06: Results & Encashment
 | ID | FR-06 |
 |---|---|
 | **Title** | Win Tracking & Encashment |
-| **Description** | User views matched bonds with prize tier, amount, and DbId. User can mark a win as "encashed" (updates `bondIsEncashThePrize=1`, `bondCashEncashDate=system date`) and updates `bondWonDetails.wonIsEncashed=1`, `wonEncashDate=system date`. |
+| **Page** | `general/match.html` |
+| **Description** | User views matched bonds with prize tier, amount, and draw number. User can mark a win as "encashed" (updates `bondIsEncashThePrize=1`, `bondCashEncashDate=system date`) and updates `bondWonDetails.wonIsEncashed=1`, `wonEncashDate=system date`. |
 
 ---
 
@@ -376,7 +408,7 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | ID | FR-07 |
 |---|---|
 | **Title** | Bond Beneficiary CRUD (General User) |
-| **Page** | `general/bondBeneficiary.html` |
+| **Page** | `general/bondBeneficiary.html` + `general/bondBeneficiary.js` |
 | **Description** | General users can create, edit, and delete their own bond beneficiary entries. Each beneficiary has a name and an active/inactive status. The userId is automatically set to the logged-in user's ID (no user selector). The list is filtered to show only the current user's beneficiaries. Paginated, searchable table with export to Excel. |
 
 ---
@@ -395,27 +427,33 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | Card | Calculation |
 |---|---|
 | **Total Active Bond** | COUNT(`userBonds` WHERE `bondIsActive = 1`) |
-| **Pending to Match** | COUNT(`drawMonthYear` WHERE at least 1 bond has no `drawBondMatchingHistory` entry for that draw) |
+| **Pending to Match** | COUNT(`drawMonthYear` WHERE at least 1 **active** bond has no `drawBondMatchingHistory` entry for that draw) |
 | **Total Win** | COUNT(`userBonds` WHERE `bondIsGotPrize = 1`) |
+
+**Note:** Pending count only considers **active** bonds (`bondIsActive = 1`). Bonds that are already won, rejected, or inactive are excluded from pending calculation.
 
 ### 5.3 Pending Card — Drill-down (2 Levels)
 
 **Level 1:** Click Pending card → table of all drawMonthYear entries:
 
-| drawMonthYear | Draw Number | Total Draw Count | Total Bond Count | Pending Bond Count | Action |
+| Draw Number | Month/Year | Total Draw Count | Total Bond Count | Pending | Action |
 |---|---|---|---|---|---|
-| ০৩/২০২৬ | ৯৮ তম | 250 | 80 | 0 | Details |
-| ০৬/২০২৬ | ৯৯ তম | 250 | 80 | 3 | Details |
-| ০৯/২০২৬ | ১০০ তম | 300 | 80 | 4 | Details |
+| ৯৮ তম | ০৩/২০২৬ | 250 | 80 | 0 | বিস্তারিত |
+| ৯৯ তম | ০৬/২০২৬ | 250 | 80 | 3 | বিস্তারিত |
 
-Every row shows a **Details** button (even 0 pending).
+- **Total Bond Count** = number of active bonds for this user
+- **Pending** = active bonds not yet matched for this draw
+- Every row shows a **বিস্তারিত** button (even if 0 pending)
 
-**Level 2:** Click Details → shows all user bonds with status per selected drawMonthYear:
+**Level 2:** Click বিস্তারিত → shows all **active** bonds with status per selected drawMonthYear:
 
-| bondDbId | Serial Number | Sequence | Draw Status |
-|---|---|---|---|
-| RAJ00001 | ৯৪০৪৮৫৭৬ | খ ঘ | ✓ (in history) |
-| DHA00001 | ০৩৯৪৮৫৭৬ | ক খ | ✗ (pending) |
+| Serial Number | Sequence | Status |
+|---|---|---|
+| ৯৪০৪৮৫৭৬ | খ ঘ | ✓ (done) |
+| ০৩৯৪৮৫৭৬ | ক খ | ✗ (pending) |
+
+- Shows only active bonds (`bondIsActive = 1`)
+- Columns: #, Serial Number, Series, Status — DB ID and Bank columns **removed**
 
 ---
 
@@ -469,16 +507,21 @@ Every row shows a **Details** button (even 0 pending).
 - [ ] PDF upload extracts Bengali serial numbers with ≥99% accuracy.
 - [ ] Incremental matching works correctly — only new bonds checked per draw.
 - [ ] Matched bonds populate `bondWonDetails` and update `userBonds` accordingly.
-- [ ] Pending card drill-down shows accurate draw/bond status.
+- [ ] Pending card drill-down shows accurate draw/bond status (active bonds only).
 - [ ] Encashment tracking works end-to-end.
 - [ ] Admin dashboard shows user count and draw count.
-- [ ] Multi-page navigation works — sidebar links, breadcrumbs, back buttons all lead to correct pages.
+- [x] Multi-page navigation works — sidebar links, breadcrumbs, back buttons all lead to correct pages.
 - [x] All pages load shared header correctly via fetch injection. Footer dynamically generated by `page-init.js` with "Developed by : S.M.FAZLE RABBI". Sticky footer behavior: short content → bottom of viewport; long content → scroll to reveal.
 - [ ] Session persists across page navigations (sessionStorage).
 - [ ] UI is fully usable on a 6-inch Android screen.
 - [ ] Total project cost: **BDT 0** (zero).
 - [x] General User Bond Beneficiary management — create, edit, delete own beneficiaries (auto-linked to userId).
+- [ ] Bond serial number must be unique across all bonds (active + inactive) for the same user — duplicate entry prevented.
+- [ ] Bond serial number field accepts only numeric input — non-digit characters stripped automatically.
+- [ ] Match results show draw number (e.g. "৯৮ তম") instead of DB ID.
+- [ ] Edit modal on draw numbers view — allows editing serial number, prize tier, and amount.
+- [ ] Logout button uses SVG icon instead of text.
 
 ---
 
-*End of BRS v3.2*
+*End of BRS v3.3 — 2026-07-19*
