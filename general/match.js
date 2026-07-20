@@ -195,7 +195,9 @@ pageReady(function () {
         var self = this;
         Swal.fire({
           title: LABELS.general.match.confirmEncash,
-          text: '(' + formatNumber(win.wonPrizeAmount) + ' টাকা)',
+          html: '<p style="color:red;font-weight:bold;margin:4px 0;">টাকা: ' + formatNumber(win.wonPrizeAmount) + '</p>'
+            + '<p style="color:red;font-weight:bold;margin:4px 0;">বন্ড নম্বর: ' + win.wonSerialNumber + '</p>'
+            + '<p style="color:red;font-weight:bold;margin:4px 0;">প্রাইজ: ' + win.wonPrizeTier + '</p>',
           icon: 'question',
           showCancelButton: true,
           confirmButtonText: 'হ্যাঁ',
