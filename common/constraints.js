@@ -116,7 +116,8 @@ var LABELS = {
       confirmBtn: 'কনফার্ম করুন',
       duplicate: 'এই নম্বর ইতিমধ্যে প্রিভিউতে আছে',
       fillSerial: 'সিরিয়াল নম্বর লিখুন',
-      noNumbersSave: 'কোন নম্বর নেই'
+      noNumbersSave: 'কোন নম্বর নেই',
+      clearAll: 'Clear All'
     },
     viewNumbers: {
       title: 'সংরক্ষিত ড্র নম্বর',
