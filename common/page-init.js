@@ -99,7 +99,30 @@
           if (el) el.classList.add('active');
         });
         if (callback) callback();
+        // Floating refresh button (after login only)
+        injectRefreshButton();
       }
     );
   };
+  // Floating refresh button — right middle, reveals on click, then refreshes
+  function injectRefreshButton() {
+    var existing = document.getElementById('floatingRefreshWrap');
+    if (existing) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'floatingRefreshWrap';
+    wrap.innerHTML =
+      '<div id="refreshTab" class="refresh-tab" title="রিফ্রেশ">⟳</div>' +
+      '<div id="refreshPanel" class="refresh-panel"><button id="refreshBtn" class="refresh-btn">⟳ রিফ্রেশ</button></div>';
+    document.body.appendChild(wrap);
+    document.getElementById('refreshTab').addEventListener('click', function () {
+      wrap.classList.toggle('open');
+    });
+    document.getElementById('refreshBtn').addEventListener('click', function () {
+      window.location.reload();
+    });
+    // Close on click outside
+    document.addEventListener('click', function (e) {
+      if (!wrap.contains(e.target)) wrap.classList.remove('open');
+    });
+  }
 })();

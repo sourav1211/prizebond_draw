@@ -63,6 +63,7 @@ pageReady(function () {
                   });
                 }));
               }
+              hideSpinner();
               return Promise.all(pagePromises).then(function () { return allText; });
             })
             .then(function (text) {
