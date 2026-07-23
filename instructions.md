@@ -585,3 +585,67 @@ Create `general/bondBeneficiary.html` + `general/bondBeneficiary.js`:
 ## BRS Updated to v3.3
 - Full `BRS_PrizeBond_Match_System_v2.0.md` updated with all changes above
 - Version bumped from 3.2 → 3.3 (date: 2026-07-19)
+
+---
+
+# instruction No. 11
+# instruction date: 21-07-2026
+
+## Feature: Camera OCR Serial Number Input (Mobile Only)
+
+### Overview
+Add a live camera OCR feature on `general/bonds.html` that lets users scan bond serial numbers directly from the physical ticket using their mobile camera — no manual typing needed. Feature is **mobile/tablet only**, for **general users only** (not admin).
+
+### UI Changes
+- Insert a **camera icon** (`📷` or SVG) to the **right** of the "বন্ড নম্বর" input field in the bond modal
+- The icon is **hidden on desktop** (viewport > 768px) — only visible on mobile/tablet
+
+### Camera Overlay
+- Full-screen overlay with a **bordered rectangle** (QR-scanner style) — user aligns the ticket serial number inside
+- No photo capture/shutter button — scanning is continuous
+- An ✕ close button for manual dismissal
+- A **flashlight toggle** button for low-light environments (uses camera TorchMode)
+
+### OCR Engine
+- Uses **Tesseract.js** with Bengali (`ben`) trained data
+- **Lazy loaded** (~4.5 MB) only when camera icon is tapped — not on page load
+- Detects both **Bengali (০-৯)** and **English (0-9)** digits
+- Converted to English digits before filling the field
+
+### Auto-fill Behavior
+- On detection with sufficient confidence → overlay closes **immediately** → number inserted into field
+- User can **still edit** the number after auto-fill (field is editable)
+- **Vibration**: `navigator.vibrate(100)` for tactile feedback
+- **Sound**: Short beep via Web Audio API for audible feedback
+
+### Confidence Indicator
+- A colored dot inside the overlay:
+  - 🟢 Green (≥ 80%) — likely correct
+  - 🟡 Yellow (50–79%) — worth a glance
+  - 🔴 Red (< 50%) — check carefully
+- If confidence < 60% on auto-fill → input field border turns **orange** as reminder to verify
+
+### User Flow
+1. User taps camera icon → camera permission prompt
+2. Camera stream starts → overlay with bordered rectangle shown
+3. User places ticket number inside rectangle
+4. Within ~1-3 seconds, number detected → overlay closes → field filled
+5. User can edit if wrong
+6. If no number detected for 10 seconds, "not detecting?" hint appears
+
+### Files Modified
+- `general/bonds.html` — camera icon + overlay HTML
+- `general/bonds.js` — Vue methods for camera open/close + OCR logic
+- `css/style.css` — overlay, rectangle, icon styles
+
+### New Libraries (lazy loaded)
+- `js/lib/tesseract.min.js`
+- `js/lib/tesseract-core.wasm`
+- `js/lib/ben.traineddata`
+
+### Admin Unaffected
+- Only `general/bonds.html` — admin's pages have no camera feature
+
+### BRS Updated to v3.4
+- Full `BRS_PrizeBond_Match_System_v2.0.md` updated with all changes above
+- Version bumped from 3.3 → 3.4 (date: 2026-07-21)

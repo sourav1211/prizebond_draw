@@ -178,7 +178,10 @@ var LABELS = {
       successReject: 'বন্ড রিজেক্ট করা হয়েছে',
       confirmDelete: 'ডিলিট করবেন?',
       fillAll: 'সব ফিল্ড পূরণ করুন',
-      duplicateSerial: 'এই বন্ড নম্বর ইতিমধ্যে বিদ্যমান'
+      duplicateSerial: 'এই বন্ড নম্বর ইতিমধ্যে বিদ্যমান',
+      // CAMERA OCR START
+      cameraScan: 'ক্যামেরা দিয়ে স্ক্যান করুন'
+      // CAMERA OCR END
     },
     match: {
       title: 'ফলাফল যাচাই',

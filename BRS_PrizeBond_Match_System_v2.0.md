@@ -5,11 +5,11 @@
 | **Metadata** | |
 |---|---|
 | **Project Name** | Prize Bond Match System |
-| **Version** | 3.3 |
-| **Date** | 2026-07-19 |
+| **Version** | 3.4 |
+| **Date** | 2026-07-21 |
 | **Prepared By** | System Analyst |
 | **Platform** | Web (Mobile-first, runs on any browser — Android, iOS, Desktop). Accessible via Firebase Hosting URL. |
-| **Tech Stack** | HTML5, CSS3, Vue.js 2.x, Bootstrap 5, pdf.js, SweetAlert2, SheetJS (xlsx) — all libraries downloaded locally (no CDN) |
+| **Tech Stack** | HTML5, CSS3, Vue.js 2.x, Bootstrap 5, pdf.js, Tesseract.js, SweetAlert2, SheetJS (xlsx) — all libraries downloaded locally (no CDN) |
 | **Data Store** | Firebase Firestore |
 | **Auth** | Custom userName/password (Firestore users collection), session stored in sessionStorage |
 | **License** | Free & Open — No usage limits |
@@ -103,7 +103,10 @@ prizebond-draw/
 │       ├── pdf.min.js                ← pdf.js for PDF parsing
 │       ├── pdf.worker.min.js         ← pdf.js web worker
 │       ├── xlsx.full.min.js          ← SheetJS for Excel export
-│       └── sweetalert2.min.js        ← SweetAlert2 for modals/alerts
+│       ├── sweetalert2.min.js        ← SweetAlert2 for modals/alerts
+│       ├── tesseract.min.js          ← Tesseract.js OCR engine
+│       ├── tesseract-core.wasm       ← Tesseract WASM worker
+│       └── ben.traineddata           ← Bengali script data for OCR
 ├── firebase.json
 ├── .firebaserc
 ├── serve.json                        ← cleanUrls: false for npx serve compatibility
@@ -413,6 +416,25 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 
 ---
 
+### FR-08: General User — Camera OCR Bond Serial Input
+| ID | FR-08 |
+|---|---|
+| **Title** | Camera OCR Serial Number Input (Mobile Only) |
+| **Page** | `general/bonds.html` + `general/bonds.js` |
+| **Description** | A camera icon is placed to the **right** of the "বন্ড নম্বর" input field in the bond add/edit modal. Feature is **mobile/tablet only** (hidden on viewports > 768px). |
+| **Camera Overlay** | Tapping the icon opens a full-screen camera overlay with a **bordered rectangle area** (similar to QR code scanner). The user aligns the ticket's serial number inside this rectangle. No photo capture button — scanning is continuous and automatic. |
+| **OCR Engine** | Uses Tesseract.js with Bengali (`ben`) trained data, loaded **lazily** only when camera is opened. Detects both Bengali (০-৯) and English (0-9) digits. |
+| **Auto-fill** | Once a number is detected with sufficient confidence, the camera overlay closes automatically and the detected number (converted to English digits) is inserted into the "বন্ড নম্বর" field. User can still edit the number after auto-fill. |
+| **Confidence Indicator** | A colored dot (🔴🟡🟢) inside the overlay shows real-time OCR confidence. On auto-fill, if confidence < 60%, the input field border turns orange as a visual reminder to verify. |
+| **Vibration** | `navigator.vibrate(100)` triggered on successful detection for tactile feedback. |
+| **Sound** | Short beep played via Web Audio API on successful detection for audible feedback. |
+| **Flashlight** | A flashlight toggle button on the overlay uses camera `TorchMode` for low-light environments. |
+| **Manual close** | An ✕ close button on the overlay allows manual dismissal. |
+| **Scope** | General user page only — admin's bond page unaffected. |
+| **Lazy loading** | Tesseract.js WASM + Bengali trained data (~4.5 MB) loaded only when camera icon is tapped, not on page load. |
+
+---
+
 ## 5. Dashboard Specifications
 
 ### 5.1 Admin Dashboard (2 Cards)
@@ -490,7 +512,7 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 
 | # | Item |
 |---|---|
-| A1 | PDF draw results are text-based (not scanned images). OCR is out of scope. |
+| A1 | PDF draw results are text-based (not scanned images). Camera OCR for bond serial input uses Tesseract.js with Bengali digit support. |
 | A2 | User's device has internet access during matching. |
 | A3 | Bond serial numbers are English digits (6-7 digits) with a Bengali prefix sequence. |
 | A4 | Admin creates and manages all users. No self-registration. |
@@ -516,6 +538,7 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 - [ ] UI is fully usable on a 6-inch Android screen.
 - [ ] Total project cost: **BDT 0** (zero).
 - [x] General User Bond Beneficiary management — create, edit, delete own beneficiaries (auto-linked to userId).
+- [ ] Camera OCR serial input on mobile — camera icon, live scan, auto-fill with confidence indicator, vibration, sound, flashlight.
 - [ ] Bond serial number must be unique across all bonds (active + inactive) for the same user — duplicate entry prevented.
 - [ ] Bond serial number field accepts only numeric input — non-digit characters stripped automatically.
 - [ ] Match results show draw number (e.g. "৯৮ তম") instead of DB ID.
@@ -524,4 +547,4 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 
 ---
 
-*End of BRS v3.3 — 2026-07-19*
+*End of BRS v3.4 — 2026-07-21*

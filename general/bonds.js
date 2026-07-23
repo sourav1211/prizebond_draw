@@ -31,7 +31,18 @@ pageReady(function () {
         rejectFormReason: '',
         bondDetail: null,
         showBankDropdown: false,
-        bankSearch: ''
+        bankSearch: '',
+        // CAMERA OCR START
+        showCamera: false,
+        flashOn: false,
+        ocrConfidence: 0,
+        ocrStatus: '',
+        ocrLoaded: false,
+        ocrWorker: null,
+        ocrScanTimer: null,
+        ocrStream: null,
+        ocrWorkerReady: false
+        // CAMERA OCR END
       };
     },
     mounted: function () {
@@ -61,12 +72,18 @@ pageReady(function () {
       'bondForm.bondSerialNumber': function (val) {
         this.bondForm.bondSerialNumber = val.replace(/\D/g, '');
       }
+      // CAMERA OCR START
+      // bondForm.bondSerialNumber watcher also handles confidence-based styling below
+      // CAMERA OCR END
     },
     computed: {
       filteredBanks: function () {
         var q = (this.bankSearch || '').toLowerCase();
         return BANGLADESH_BANKS.filter(function (b) { return b.toLowerCase().indexOf(q) >= 0; });
       }
+      // CAMERA OCR START
+      // confidenceClass computed - removed, using ocrConfidence directly
+      // CAMERA OCR END
     },
     methods: {
       toggleBankDropdown: function () {
@@ -279,7 +296,254 @@ pageReady(function () {
             Swal.fire({ icon: 'success', title: self.labels.successReject, confirmButtonText: 'OK' });
           })
           .catch(function (err) { alert('Error: ' + err.message); });
+      },
+      // ========== CAMERA OCR START ==========
+      openCamera: function () {
+        var self = this;
+        if (typeof window === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          Swal.fire({ icon: 'error', title: 'ক্যামেরা সাপোর্ট করে না', text: 'এই ডিভাইসে ক্যামেরা কাজ করবে না।' });
+          return;
+        }
+        self.showCamera = true;
+        self.ocrStatus = 'ক্যামেরা চালু হচ্ছে...';
+        self.ocrConfidence = 0;
+        self.flashOn = false;
+        // Load Tesseract lazily
+        self._loadTesseract(function () {
+          self._startCamera();
+        });
+      },
+      closeCamera: function () {
+        var self = this;
+        self.showCamera = false;
+        self.ocrStatus = '';
+        self.ocrConfidence = 0;
+        if (self.ocrScanTimer) { clearInterval(self.ocrScanTimer); self.ocrScanTimer = null; }
+        if (self.ocrStream) {
+          self.ocrStream.getTracks().forEach(function (t) { t.stop(); });
+          self.ocrStream = null;
+        }
+        // Terminate OCR worker
+        if (self.ocrWorker) {
+          try { self.ocrWorker.terminate(); } catch (e) {}
+          self.ocrWorker = null;
+        }
+        // Remove orange border if any
+        var inp = self.$refs.serialInput;
+        if (inp) { inp.style.borderColor = ''; inp.style.boxShadow = ''; }
+      },
+      _loadTesseract: function (callback) {
+        var self = this;
+        if (self.ocrLoaded) { callback(); return; }
+        if (typeof Tesseract !== 'undefined') { self.ocrLoaded = true; callback(); return; }
+        self.ocrStatus = 'OCR ইঞ্জিন লোড হচ্ছে (~5MB)...';
+        var script = document.createElement('script');
+        script.src = '../js/lib/tesseract.min.js';
+        script.onload = function () {
+          self.ocrLoaded = true;
+          self.ocrStatus = 'OCR ইঞ্জিন প্রস্তুত...';
+          // Verify Tesseract is available
+          if (typeof Tesseract === 'undefined') {
+            self.ocrStatus = 'OCR ইঞ্জিন লোড ব্যর্থ';
+            Swal.fire({ icon: 'error', title: 'লোড ব্যর্থ', text: 'Tesseract.js পাওয়া যায়নি।' });
+            return;
+          }
+          callback();
+        };
+        script.onerror = function () {
+          self.ocrStatus = 'OCR ইঞ্জিন লোড ব্যর্থ';
+          Swal.fire({ icon: 'error', title: 'লোড ব্যর্থ', text: 'Tesseract.js লোড করা যায়নি।' });
+        };
+        document.head.appendChild(script);
+      },
+      _startCamera: function () {
+        var self = this;
+        if (!self.showCamera) return;
+        var constraints = {
+          video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
+        };
+        navigator.mediaDevices.getUserMedia(constraints)
+          .then(function (stream) {
+            self.ocrStream = stream;
+            var video = document.getElementById('cameraVideo');
+            if (video) {
+              video.srcObject = stream;
+              video.onloadedmetadata = function () {
+                video.play();
+                self.ocrStatus = 'স্ক্যান করা হচ্ছে...';
+                self._startScanning();
+              };
+            }
+          })
+          .catch(function (err) {
+            self.ocrStatus = 'ক্যামেরা অ্যাক্সেস ব্যর্থ';
+            Swal.fire({ icon: 'error', title: 'ক্যামেরা অ্যাক্সেস নেই', text: err.message });
+          });
+      },
+      _startScanning: function () {
+        var self = this;
+        if (self.ocrScanTimer) clearTimeout(self.ocrScanTimer);
+        var noDetectCount = 0;
+        var SCAN_INTERVAL = 1500;
+        function doScan() {
+          if (!self.showCamera) return;
+          self._processFrame(function (detected, confidence) {
+            if (detected) {
+              self.bondForm.bondSerialNumber = detected;
+              self.ocrConfidence = confidence;
+              self.ocrStatus = 'পাওয়া গেছে: ' + detected + ' (' + (confidence >= 80 ? 'উচ্চ' : confidence >= 50 ? 'মধ্যম' : 'নিম্ন') + ' আত্মবিশ্বাস)';
+              // Vibration feedback
+              if (navigator.vibrate) navigator.vibrate(100);
+              // Sound feedback
+              self._playBeep();
+              // Auto close if high confidence
+              if (confidence >= 60) {
+                setTimeout(function () { self.closeCamera(); }, 500);
+              } else {
+                // Orange border for low confidence
+                var inp = self.$refs.serialInput;
+                if (inp) { inp.style.borderColor = '#fd7e14'; inp.style.boxShadow = '0 0 0 0.2rem rgba(253,126,20,0.25)'; }
+              }
+              noDetectCount = 0;
+            } else {
+              noDetectCount++;
+              if (noDetectCount > 10) {
+                self.ocrStatus = 'নম্বর পাওয়া যাচ্ছে না? নম্বরটি আয়তক্ষেত্রের ভিতরে পরিষ্কারভাবে দেখান';
+              }
+            }
+            // Schedule next scan
+            self.ocrScanTimer = setTimeout(doScan, SCAN_INTERVAL);
+          });
+        }
+        // Wait a bit for camera to warm up
+        self.ocrScanTimer = setTimeout(doScan, 800);
+      },
+      _processFrame: function (callback) {
+        var self = this;
+        var video = document.getElementById('cameraVideo');
+        var canvas = document.getElementById('cameraCanvas');
+        if (!video || !canvas || !video.videoWidth) { callback(null, 0); return; }
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        // Crop the center 60% area (the scan rectangle)
+        var cropX = canvas.width * 0.2;
+        var cropY = canvas.height * 0.25;
+        var cropW = canvas.width * 0.6;
+        var cropH = canvas.height * 0.5;
+        var cropCanvas = document.createElement('canvas');
+        cropCanvas.width = cropW;
+        cropCanvas.height = cropH;
+        var cropCtx = cropCanvas.getContext('2d');
+        cropCtx.drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+        cropCanvas.toBlob(function (blob) {
+          if (!blob) { callback(null, 0); return; }
+          if (!self.ocrWorker) {
+            self._createWorker(function () {
+              if (!self.showCamera) { callback(null, 0); return; }
+              self._doRecognize(blob, callback);
+            });
+            return;
+          }
+          self._doRecognize(blob, callback);
+        }, 'image/png');
+      },
+      _createWorker: function (callback) {
+        var self = this;
+        if (self.ocrWorker) { callback(); return; }
+        if (!self.showCamera) { return; }
+        self.ocrStatus = 'OCR চালু হচ্ছে...';
+
+        // --- APPROACH: Try with CDN paths first, fall back to local ---
+        var tryCreate = function (useCdn) {
+          var opts = {
+            logger: function (m) { console.log('Tesseract:', m); }
+          };
+          if (!useCdn) {
+            opts.workerPath = '/js/lib/tesseract-worker.min.js';
+            opts.corePath = '/js/lib/tesseract-core.wasm';
+            opts.langPath = '/js/lib/';
+            opts.gzip = false;
+          }
+          Tesseract.createWorker('ben', 1, opts)
+            .then(function (worker) {
+              if (!self.showCamera) { worker.terminate(); return; }
+              self.ocrWorker = worker;
+              self.ocrStatus = 'স্ক্যান করা হচ্ছে...';
+              self.ocrWorkerReady = true;
+              callback();
+            })
+            .catch(function (err) {
+              var msg = (err && (err.message || err)) || 'unknown';
+              console.error('Tesseract error (cdn=' + useCdn + '):', err);
+              if (!useCdn) {
+                self.ocrStatus = 'লোকাল ব্যর্থ, CDN চেষ্টা...';
+                tryCreate(true);
+              } else {
+                self.ocrStatus = 'OCR চালু ব্যর্থ: ' + msg.substring(0, 80);
+              }
+            });
+        };
+
+        // Try local first
+        tryCreate(false);
+      },
+      _doRecognize: function (blob, callback) {
+        var self = this;
+        if (!self.ocrWorker) { callback(null, 0); return; }
+        self.ocrWorker.recognize(blob).then(function (result) {
+          var text = (result.data.text || '').trim();
+          // Extract only digits (Bengali and English)
+          var bengaliDigits = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+          var englishDigits = '';
+          for (var i = 0; i < text.length; i++) {
+            var ch = text[i];
+            if (ch >= '0' && ch <= '9') { englishDigits += ch; }
+            else if (bengaliDigits[ch]) { englishDigits += bengaliDigits[ch]; }
+          }
+          var conf = result.data.confidence || 0;
+          if (englishDigits.length >= 4) {
+            callback(englishDigits, Math.round(conf));
+          } else {
+            callback(null, Math.round(conf));
+          }
+          // Worker kept alive for next frame
+        }).catch(function () {
+          callback(null, 0);
+        });
+      },
+      _playBeep: function () {
+        try {
+          var actx = new (window.AudioContext || window.webkitAudioContext)();
+          var osc = actx.createOscillator();
+          var gain = actx.createGain();
+          osc.connect(gain);
+          gain.connect(actx.destination);
+          osc.frequency.value = 1200;
+          osc.type = 'sine';
+          gain.gain.value = 0.3;
+          osc.start(0);
+          gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.15);
+          osc.stop(actx.currentTime + 0.15);
+        } catch (e) {}
+      },
+      toggleFlash: function () {
+        var self = this;
+        if (!self.ocrStream) return;
+        var track = self.ocrStream.getVideoTracks()[0];
+        if (!track) return;
+        var capabilities = track.getCapabilities && track.getCapabilities();
+        if (!capabilities || !capabilities.torch) {
+          self.ocrStatus = 'ফ্ল্যাশ সাপোর্ট করে না';
+          return;
+        }
+        self.flashOn = !self.flashOn;
+        track.applyConstraints({ advanced: [{ torch: self.flashOn }] }).catch(function () {
+          self.ocrStatus = 'ফ্ল্যাশ পরিবর্তন ব্যর্থ';
+        });
       }
+      // ========== CAMERA OCR END ==========
     }
   });
 });

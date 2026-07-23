@@ -85,10 +85,16 @@
               <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+              <!-- CAMERA OCR START -->
               <div class="mb-3">
                 <label class="form-label">{{ labels.fieldBondNumber }} <span class="text-danger">*</span></label>
-                <input class="form-control" v-model="bondForm.bondSerialNumber" placeholder="94048576" required>
+                <div class="input-group">
+                  <input class="form-control" v-model="bondForm.bondSerialNumber" placeholder="94048576" required ref="serialInput">
+                  <button class="btn btn-outline-secondary camera-btn d-sm-none" type="button" @click="openCamera" :title="labels.cameraScan">📷</button>
+                </div>
+                <small class="text-muted camera-status" v-if="ocrStatus">{{ ocrStatus }}</small>
               </div>
+              <!-- CAMERA OCR END -->
               <div class="row g-2 mb-3">
                 <div class="col-6">
                   <label class="form-label">{{ labels.fieldSeriesFirst }} <span class="text-danger">*</span></label>
@@ -241,6 +247,31 @@
         </div>
       </div>
     </div>
+    <!-- CAMERA OCR START -->
+    <div id="cameraOverlay" class="camera-overlay" v-if="showCamera">
+    <div class="camera-header">
+      <button class="btn btn-sm btn-outline-light camera-header-btn" @click="toggleFlash" :title="flashOn ? 'ফ্ল্যাশ বন্ধ' : 'ফ্ল্যাশ চালু'">
+        <span v-if="flashOn">🔦</span><span v-else>💡</span>
+      </button>
+      <button class="btn-close btn-close-white camera-close" @click="closeCamera"></button>
+    </div>
+    <div class="camera-view">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <canvas id="cameraCanvas" style="display:none"></canvas>
+      <div class="scan-rectangle">
+        <div class="scan-corner scan-corner-tl"></div>
+        <div class="scan-corner scan-corner-tr"></div>
+        <div class="scan-corner scan-corner-bl"></div>
+        <div class="scan-corner scan-corner-br"></div>
+        <div class="confidence-dot" :class="'conf-' + ocrConfidence"></div>
+        <div class="scan-line"></div>
+      </div>
+    </div>
+    <div class="camera-footer">
+      <small class="camera-hint">{{ ocrStatus || 'নম্বরটি আয়তক্ষেত্রের ভিতরে রাখুন' }}</small>
+    </div>
+    </div>
+    <!-- CAMERA OCR END -->
   </div>
   <div id="footerContainer"></div>
   <script src="../js/lib/vue.min.js"></script>
@@ -256,5 +287,6 @@
   <script src="../common/common.js"></script>
   <script src="../common/page-init.js"></script>
   <script src="bonds.js"></script>
+  <!-- CAMERA OCR Tesseract (lazy loaded by bonds.js) -->
 </body>
 </html>
