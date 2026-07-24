@@ -112,6 +112,14 @@
                   <input class="form-control" :value="form.drawExpireDate" disabled>
                 </div>
               </div>
+              <div class="mt-3" v-if="form.isEdit">
+                <label class="form-label fw-semibold">ড্র বৈধ আছে?</label>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="drawIsValidSwitch" v-model="form.drawIsValid" :true-value="1" :false-value="0">
+                  <label class="form-check-label" for="drawIsValidSwitch">{{ form.drawIsValid ? 'Yes (সক্রিয়)' : 'No (নিষ্ক্রিয়)' }}</label>
+                </div>
+                <small class="text-muted" v-if="drawIsValidWarning" style="color:#dc3545 !important">{{ drawIsValidWarning }}</small>
+              </div>
             </div>
             <div class="modal-footer">
               <button class="btn btn-secondary" data-bs-dismiss="modal">{{ LABELS.default.cancel }}</button>

@@ -27,7 +27,7 @@ pageReady(function () {
           activeBonds: { title: 'সক্রিয় বন্ড', body: 'আপনার বর্তমান <strong>সক্রিয়</strong> বন্ডের সংখ্যা। এই বন্ডগুলো ড্র ফলাফলে যাচাইয়ের জন্য প্রস্তুত।<br><br>বন্ড যোগ/ম্যানেজ করতে কার্ডে ক্লিক করুন।' },
           pending: { title: 'পেন্ডিং ড্র', body: 'যেসংখ্যক ড্রতে আপনার <strong>সক্রিয় বন্ড</strong> এখনো যাচাই করা হয়নি।<br><br>পেন্ডিং ড্র দেখতে কার্ডে ক্লিক করুন।' },
           wins: { title: 'বিজয়ী বন্ড', body: 'আপনার <strong>বিজয়ী</strong> বন্ডের মোট সংখ্যা। এই বন্ডগুলো পুরস্কার জিতেছে।<br><br>ফলাফল যাচাই করতে কার্ডে ক্লিক করুন।' },
-          chart: { title: 'ড্র অংশগ্রহণ ও ফলাফল', body: 'এই চার্টে প্রতিটি ড্রতে আপনার বন্ডের অবস্থা দেখানো হয়েছে:<br><br><span style="color:#dc3545;font-weight:700;">■</span> <strong>রিজেক্ট:</strong> রিজেক্টেড বন্ড<br><span style="color:#fd7e14;font-weight:700;">■</span> <strong>পেন্ডিং:</strong> যাচাই বাকি আছে<br><span style="color:#28a745;font-weight:700;">■</span> <strong>যাচাইকৃত:</strong> যাচাই করা হয়েছে, জয়ী হয়নি<br><span style="color:#6f42c1;font-weight:700;">■</span> <strong>বিজয়ী:</strong> পুরস্কার জিতেছে' }
+          chart: { title: 'ড্র অংশগ্রহণ ও ফলাফল', body: 'এই চার্টে প্রতিটি ড্রতে আপনার বন্ডের অবস্থা দেখানো হয়েছে:<br><br><span style="color:#fd7e14;font-weight:700;">■</span> <strong>পেন্ডিং:</strong> যাচাই বাকি আছে<br><span style="color:#28a745;font-weight:700;">■</span> <strong>যাচাইকৃত:</strong> যাচাই করা হয়েছে, জয়ী হয়নি<br><span style="color:#6f42c1;font-weight:700;">■</span> <strong>বিজয়ী:</strong> পুরস্কার জিতেছে' }
         };
         var d = info[key] || { title: 'তথ্য', body: '' };
         this.infoModalTitle = d.title;

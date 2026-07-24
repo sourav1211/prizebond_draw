@@ -9,11 +9,12 @@ pageReady(function () {
       return {
         labels: LABELS.admin.draws,
         draws: [],
-        form: { isEdit: false, id: '', drawNumber: '', drawMonth: '', drawYear: '', drawPublishDate: '', drawExpireDate: '' },
+        form: { isEdit: false, id: '', drawNumber: '', drawMonth: '', drawYear: '', drawPublishDate: '', drawExpireDate: '', drawIsValid: 1, _origIsValid: 1 },
         busy: false,
         bengaliMonths: bengaliMonths,
         bengaliYears: bengaliYears,
-        tableState: { page: 1, search: '', perPage: 10 }
+        tableState: { page: 1, search: '', perPage: 10 },
+        drawIsValidWarning: ''
       };
     },
     mounted: function () {
@@ -21,7 +22,33 @@ pageReady(function () {
       if (pre) pre.style.display = 'none';
       this.loadDraws();
     },
+    watch: {
+      'form.drawIsValid': function (val) {
+        this.drawIsValidWarning = '';
+        if (!this.form.isEdit) return;
+        if (val === 1 && this.form._origIsValid === 0 && this._isExpired()) {
+          this.drawIsValidWarning = 'মেয়াদোত্তীর্ণ ড্র সক্রিয় করা যাবে না';
+          this.form.drawIsValid = 0;
+        }
+      }
+    },
     methods: {
+      _isExpired: function () {
+        var exp = this.form.drawExpireDate;
+        if (!exp) return false;
+        var parts = exp.split('-');
+        var expDate = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
+        return expDate < new Date();
+      },
+      _isFuturePublish: function () {
+        var pub = this.form.drawPublishDate;
+        if (!pub) return false;
+        var parts = pub.split('-');
+        var pubDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return pubDate > today;
+      },
       loadDraws: function () {
         var self = this;
         withLoading(db.collection(CURL.drawMonthYear).get(), 'ড্র লোড হচ্ছে...')
@@ -50,17 +77,21 @@ pageReady(function () {
           .catch(function (err) { alert('Error: ' + err.message); });
       },
       showAddModal: function () {
-        this.form = { isEdit: false, id: '', drawNumber: '', drawMonth: '', drawYear: '', drawPublishDate: '', drawExpireDate: '' };
+        this.form = { isEdit: false, id: '', drawNumber: '', drawMonth: '', drawYear: '', drawPublishDate: '', drawExpireDate: '', drawIsValid: 1, _origIsValid: 1 };
+        this.drawIsValidWarning = '';
         var el = document.getElementById('drawModal');
         var modal = new bootstrap.Modal(el);
         modal.show();
       },
       editDraw: function (draw) {
+        var isValid = draw.drawIsValid == 1 ? 1 : 0;
         this.form = {
           isEdit: true, id: draw.id,
           drawNumber: draw.drawNumber, drawMonth: draw.drawMonth, drawYear: draw.drawYear,
-          drawPublishDate: getDateInput(draw.drawPublishDate), drawExpireDate: draw.drawExpireDate
+          drawPublishDate: getDateInput(draw.drawPublishDate), drawExpireDate: draw.drawExpireDate,
+          drawIsValid: isValid, _origIsValid: isValid
         };
+        this.drawIsValidWarning = '';
         var el = document.getElementById('drawModal');
         var modal = new bootstrap.Modal(el);
         modal.show();
@@ -71,13 +102,51 @@ pageReady(function () {
           alert('সব ফিল্ড পূরণ করুন'); return;
         }
         self.busy = true;
+
+        // Check max 8 active draws before creating new
+        if (!self.form.isEdit) {
+          db.collection(CURL.drawMonthYear).where('drawIsValid', '==', 1).get()
+            .then(function (snap) {
+              if (snap.size >= 8) {
+                self.busy = false;
+                Swal.fire({ icon: 'warning', title: 'সর্বোচ্চ ৮টি সক্রিয় ড্র থাকতে পারবে', text: 'নতুন ড্র তৈরি করতে প্রথমে কোনো একটি ড্র নিষ্ক্রিয় করুন।', confirmButtonText: 'OK' });
+                return;
+              }
+              self._doSaveDraw();
+            })
+            .catch(function (err) { self.busy = false; alert('Error: ' + err.message); });
+        } else {
+          self._doSaveDraw();
+        }
+      },
+      _doSaveDraw: function () {
+        var self = this;
         var publishDate = fromDateInput(self.form.drawPublishDate);
         var expireDate = addYears(publishDate, 2);
+
+        // Prevent if publish date is in the future
+        if (self._isFuturePublish()) {
+          self.busy = false;
+          Swal.fire({ icon: 'warning', title: 'প্রকাশের তারিখ ভবিষ্যতের', text: 'প্রকাশের তারিখ আজের তারিখের পরে হতে পারে না।', confirmButtonText: 'OK' });
+          return;
+        }
+
+        // Check if expire date is in the past (only for create)
+        var expireParts = expireDate.split('-');
+        var expireDateObj = new Date(Number(expireParts[2]), Number(expireParts[1]) - 1, Number(expireParts[0]));
+        var isExpired = expireDateObj < new Date();
+
+        if (!self.form.isEdit && isExpired) {
+          self.busy = false;
+          Swal.fire({ icon: 'warning', title: 'মেয়াদোত্তীর্ণ ড্র তৈরি করা যাবে না', text: 'এই ড্র-এর মেয়াদোত্তীর্ণ তারিখ ' + expireDate + ' যা আজের তারিখের আগে। বৈধ প্রকাশের তারিখ দিন।', confirmButtonText: 'OK' });
+          return;
+        }
+
         var data = {
           drawNumber: self.form.drawNumber, drawMonth: self.form.drawMonth, drawYear: self.form.drawYear,
-          drawPublishDate: publishDate, drawExpireDate: expireDate, drawIsValid: 1,
-          drawInsertDate: getToday(), drawUpdateDate: getToday(),
-          drawInsertBy: getSession().id, drawUpdateBy: getSession().id
+          drawPublishDate: publishDate, drawExpireDate: expireDate, drawIsValid: self.form.isEdit ? self.form.drawIsValid : 1,
+          drawInsertDate: getToday(), drawInsertBy: getSession().id,
+          drawUpdateDate: getToday(), drawUpdateBy: getSession().id
         };
 
         if (self.form.isEdit) {

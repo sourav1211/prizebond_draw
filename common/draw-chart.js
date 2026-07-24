@@ -76,18 +76,9 @@ function renderDrawChart(canvasId, chartData) {
       labels: chartData.labels,
       datasets: [
         {
-          label: 'রিজেক্ট',
-          data: chartData.inactive,
-          backgroundColor: 'rgba(220, 53, 69, 0.55)',
-          borderColor: '#dc3545',
-          borderWidth: 1,
-          borderRadius: { topLeft: 0, topRight: 0, bottomLeft: 4, bottomRight: 4 },
-          order: 4
-        },
-        {
           label: 'বিজয়ী',
           data: chartData.won,
-          backgroundColor: 'rgba(111, 66, 193, 1)',
+          backgroundColor: 'rgba(111, 66, 193, 0.55)',
           borderColor: '#6f42c1',
           borderWidth: 1,
           order: 3
@@ -95,7 +86,7 @@ function renderDrawChart(canvasId, chartData) {
         {
           label: 'যাচাইকৃত',
           data: chartData.matched,
-          backgroundColor: 'rgba(40, 167, 69, 1)',
+          backgroundColor: 'rgba(40, 167, 69, 0.55)',
           borderColor: '#28a745',
           borderWidth: 1,
           order: 2
@@ -103,7 +94,7 @@ function renderDrawChart(canvasId, chartData) {
         {
           label: 'পেন্ডিং',
           data: chartData.pending,
-          backgroundColor: 'rgba(253, 126, 20, 1)',
+          backgroundColor: 'rgba(253, 126, 20, 0.55)',
           borderColor: '#fd7e14',
           borderWidth: 1,
           borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
