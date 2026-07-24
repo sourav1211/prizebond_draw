@@ -190,7 +190,7 @@ var LABELS = {
       title: 'ফলাফল যাচাই',
       selectDraw: 'ড্র নির্বাচন করুন',
       selectPlaceholder: '— ড্র নির্বাচন করুন —',
-      matchAll: 'সকল বন্ড মেলাও',
+      matchAll: 'সকল বন্ড যাচাই',
       matchResult: '🎉 ফলাফল যাচাই —',
       matchCount: 'টি ফলাফল যাচাই',
       colDbId: 'Db ID',
@@ -244,6 +244,14 @@ var LABELS = {
       saved: 'Beneficiary যোগ করা হয়েছে',
       updated: 'Beneficiary এডিট করা হয়েছে',
       confirmDelete: 'কে ডিলিট করবেন? নিশ্চিত?'
+    },
+    publishedDrawList: {
+      title: 'প্রকাশিত ড্র সমুহ',
+      selectDraw: 'ড্র নির্বাচন করুন',
+      selectPlaceholder: '— ড্র নির্বাচন করুন —',
+      viewBtn: 'প্রকাশিত নম্বর সমুহ দেখুন',
+      tableTitle: 'প্রকাশিত নম্বর সমুহ',
+      noNumbers: 'কোন নম্বর পাওয়া যায়নি'
     }
   }
 };

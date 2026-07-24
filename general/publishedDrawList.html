@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="bn" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>প্রকাশিত ড্র সমুহ — প্রাইজবন্ড</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="../js/lib/bootstrap.min.css">
+  <link rel="stylesheet" href="../js/lib/sweetalert2.min.css">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="pre-app-loading" style="position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f8f9fa;z-index:9999;flex-direction:column;">
+    <div class="spinner-border text-success mb-3" role="status" style="width:3rem;height:3rem;"></div>
+    <p class="text-muted">লোড হচ্ছে...</p>
+  </div>
+  <div id="headerContainer"></div>
+  <div id="pageApp" v-cloak>
+    <div class="container-fluid py-3" style="max-width:1200px;">
+      <div class="section-card">
+        <h5 class="section-title">{{ labels.title }}</h5>
+        <div class="row g-3 align-items-end">
+          <div class="col-md-6">
+            <label class="form-label">{{ labels.selectDraw }}</label>
+            <select class="form-select" v-model="selectedDrawId">
+              <option value="">{{ labels.selectPlaceholder }}</option>
+              <option v-for="d in draws" :key="d.id" :value="d.id">{{ d.drawNumber }} ({{ d.drawMonth }}/{{ d.drawYear }})</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-success w-100" @click="loadNumbers" :disabled="!selectedDrawId || loadBusy">
+              <span v-if="loadBusy" class="spinner-border spinner-border-sm me-1"></span>
+              {{ labels.viewBtn }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="numbers.length > 0 || loaded" class="mt-4">
+          <h6 class="fw-bold text-success mb-3">{{ labels.tableTitle }} — {{ selectedDrawInfo.drawNumber }} ({{ selectedDrawInfo.drawMonth }}/{{ selectedDrawInfo.drawYear }})</h6>
+          <template v-for="pg in [getPg(numbers, tableState, ['drawSerialNumber','drawPrizeTier','drawSerialNumberSeries','drawAmount'])]">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+              <div class="d-flex align-items-center gap-2">
+                <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.search" :placeholder="LABELS.default.search">
+                <select class="form-select form-select-sm" style="width:auto" v-model="tableState.perPage">
+                  <option value="5">5</option><option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                  <option value="0">All</option>
+                </select>
+              </div>
+              <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-published-numbers', 'published-draw-numbers')">{{ LABELS.default.excel }}</button>
+            </div>
+            <div class="table-responsive" style="max-height:500px;overflow-y:auto">
+              <table class="table table-sm" id="tbl-published-numbers">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>ড্র</th>
+                    <th>মাস/বছর</th>
+                    <th>প্রকাশের তারিখ</th>
+                    <th>সিরিয়াল নম্বর</th>
+                    <th>প্রাইজ</th>
+                    <th>টাকার পরিমান</th>
+                    <th>ড্র স্ট্যাটাস</th>
+                  </tr>
+                </thead>
+                <tbody v-if="pg.totalItems > 0">
+                  <tr v-for="(n, idx) in pg.items" :key="n.id || idx">
+                    <td>{{ pg.startIndex + idx }}</td>
+                    <td><strong>{{ n._drawNumber }}</strong></td>
+                    <td>{{ n._drawMonth }}/{{ n._drawYear }}</td>
+                    <td>{{ n._drawPublishDate }}</td>
+                    <td>{{ n.drawSerialNumber }}</td>
+                    <td>{{ n.drawPrizeTier }}</td>
+                    <td class="prize-amount">{{ formatNumber(n.drawAmount) }} টাকা</td>
+                    <td>
+                      <span class="badge bg-success" v-if="n._drawIsValid == 1">সক্রিয়</span>
+                      <span class="badge bg-secondary" v-else>নিষ্ক্রিয়</span>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
+                  <tr><td colspan="8" class="text-center text-muted py-3">{{ tableState.search ? LABELS.default.noResult : labels.noNumbers }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="pg.totalItems > 0 && pg.totalPages > 1" class="mt-2 text-center">
+              <nav class="d-inline-block">
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item" :class="{disabled: tableState.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.page = 1">«</a></li>
+                  <li class="page-item" :class="{disabled: tableState.page <= 1}"><a class="page-link" href="#" @click.prevent="tableState.page = Math.max(1, tableState.page - 1)">‹</a></li>
+                  <li class="page-item active"><span class="page-link">{{ tableState.page }} / {{ pg.totalPages }}</span></li>
+                  <li class="page-item" :class="{disabled: tableState.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.page = Math.min(pg.totalPages, tableState.page + 1)">›</a></li>
+                  <li class="page-item" :class="{disabled: tableState.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="tableState.page = pg.totalPages">»</a></li>
+                </ul>
+              </nav>
+            </div>
+          </template>
+        </div>
+
+        <div v-if="loaded && numbers.length === 0 && !loadBusy" class="mt-4 text-center text-muted py-4">
+          {{ labels.noNumbers }}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="footerContainer"></div>
+  <script src="../js/lib/vue.min.js"></script>
+  <script src="../js/lib/firebase-app-compat.js"></script>
+  <script src="../js/lib/firebase-firestore-compat.js"></script>
+  <script src="../js/lib/pdf.min.js"></script>
+  <script src="../js/lib/bootstrap.bundle.min.js"></script>
+  <script src="../js/lib/xlsx.full.min.js"></script>
+  <script src="../js/lib/sweetalert2.min.js"></script>
+  <script src="../common/constraintUrl.js"></script>
+  <script src="../common/constraints.js"></script>
+  <script src="../common/utils.js"></script>
+  <script src="../common/common.js"></script>
+  <script src="../common/page-init.js"></script>
+  <script src="publishedDrawList.js"></script>
+</body>
+</html>

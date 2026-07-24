@@ -90,6 +90,7 @@
           'bondBeneficiary.html': ['menuGeneralBondBeneficiary'],
           'bonds.html': ['menuGeneralBonds'],
           'match.html': ['menuGeneralMatch'],
+          'publishedDrawList.html': ['menuGeneralPublishedDraws'],
           'pending-drilldown.html': ['menuGeneralMatch'],
           'pending-details.html': ['menuGeneralMatch']
         };
