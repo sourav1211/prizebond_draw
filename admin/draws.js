@@ -165,7 +165,10 @@ pageReady(function () {
             .get()
             .then(function (snap) {
               if (!snap.empty) { self.busy = false; alert(self.labels.exists); return; }
-              return db.collection(CURL.drawMonthYear).add(data);
+              var enYear = self.form.drawYear.replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); });
+              var enDrawNum = self.form.drawNumber.replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); }).replace('তম', 'th');
+              var customId = enYear + '-' + enDrawNum + '-' + Date.now();
+              return db.collection(CURL.drawMonthYear).doc(customId).set(data);
             })
             .then(function () {
               self.busy = false; closeModal('drawModal'); self.loadDraws();

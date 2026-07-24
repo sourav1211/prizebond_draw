@@ -277,7 +277,9 @@ pageReady(function () {
           var dt = ('0'+now.getDate()).slice(-2) + '-' + ('0'+(now.getMonth()+1)).slice(-2) + '-' + now.getFullYear() + ' ' + h + ':' + ('0'+now.getMinutes()).slice(-2) + ' ' + ampm;
           data.bondInsertDate = dt; data.bondInsertBy = self.currentUser.id;
 
-          withLoading(db.collection(CURL.userBonds).add(data))
+          var customId = self.bondForm.bondSerialNumber + '-' + Date.now();
+
+          withLoading(db.collection(CURL.userBonds).doc(customId).set(data))
             .then(function () {
               self.loadBonds();
               if (self._continueSave) {

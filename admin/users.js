@@ -56,7 +56,19 @@ pageReady(function () {
         if (self.form.userName.indexOf(' ') >= 0) { alert('ব্যবহারকারীর নামে স্পেস ব্যবহার করা যাবে না'); return; }
         self.busy = true;
 
-        if (self.form.isEdit) {
+        var dupQuery = db.collection(CURL.users).where('userName', '==', self.form.userName).get();
+        dupQuery.then(function (dupSnap) {
+          var isDup = false;
+          dupSnap.forEach(function (doc) {
+            if (!self.form.isEdit || doc.id !== self.form.id) isDup = true;
+          });
+          if (isDup) {
+            self.busy = false;
+            Swal.fire({ icon: 'warning', title: 'এই ইউজারনাম ইতিমধ্যে বিদ্যমান', confirmButtonText: 'OK' });
+            return;
+          }
+
+          if (self.form.isEdit) {
           var updateData = { userFullName: self.form.userFullName, userName: self.form.userName, userEmail: self.form.userEmail, userIsAdmin: self.form.userIsAdmin === 1 };
           if (self.form.userPassword) updateData.userPassword = self.form.userPassword;
           withLoading(db.collection(CURL.users).doc(self.form.id).update(updateData))
@@ -72,13 +84,14 @@ pageReady(function () {
           var h = now.getHours(), ampm = h >= 12 ? 'PM' : 'AM';
           h = h % 12 || 12;
           var insertDate = ('0'+now.getDate()).slice(-2) + '-' + ('0'+(now.getMonth()+1)).slice(-2) + '-' + now.getFullYear() + ' ' + h + ':' + ('0'+now.getMinutes()).slice(-2) + ' ' + ampm;
-          withLoading(db.collection(CURL.users).add({
+          var customId = self.form.userName.replace(/\s+/g, '') + '-' + Date.now();
+          withLoading(db.collection(CURL.users).doc(customId).set({
             userFullName: self.form.userFullName, userName: self.form.userName, userPassword: self.form.userPassword, userEmail: self.form.userEmail || '', userIsAdmin: self.form.userIsAdmin === 1, insertDate: insertDate
           }))
-            .then(function (docRef) {
+            .then(function () {
               var user = getSession();
               db.collection(CURL.userBondBeneficiary).add({
-                userId: docRef.id,
+                userId: customId,
                 beneficiaryName: self.form.userFullName,
                 isActive: 1,
                 insertDate: insertDate,
@@ -91,6 +104,7 @@ pageReady(function () {
             })
             .catch(function (err) { self.busy = false; alert('Error: ' + err.message); });
         }
+        }).catch(function (err) { self.busy = false; alert('Error: ' + err.message); });
       },
       deleteUser: function (user) {
         if (!confirm('"' + (user.userFullName || user.userName) + '" ' + this.labels.confirmDelete)) return;
