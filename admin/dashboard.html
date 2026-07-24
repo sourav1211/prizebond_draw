@@ -28,7 +28,7 @@
     <div class="container-fluid py-3" style="max-width:1200px;">
       <h5 class="mb-3">{{ labels.title }}</h5>
       <div class="row g-3">
-        <div class="col-6">
+        <div class="col-12 col-md-6">
           <div class="card-counter card-bg-blue" onclick="window.location.href='users.html'" style="position:relative">
             <div class="card-number">{{ dashboard.totalUsers }}</div>
             <div class="card-label">{{ labels.totalUsers }}</div>
@@ -36,7 +36,7 @@
             <button class="info-btn-animated" @click.stop="showInfoModal('totalUsers')" style="position:absolute;top:0.8rem;right:0.8rem">i</button>
           </div>
         </div>
-        <div class="col-6">
+        <div class="col-12 col-md-6">
           <div class="card-counter card-bg-green" onclick="window.location.href='draws.html'" style="position:relative">
             <div class="card-number">{{ dashboard.totalDraws }}</div>
             <div class="card-label">{{ labels.totalDraws }}</div>
