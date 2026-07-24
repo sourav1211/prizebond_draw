@@ -8,7 +8,9 @@ pageReady(function () {
     data: function () {
       return {
         labels: LABELS.admin.dashboard,
-        dashboard: { totalUsers: 0, totalDraws: 0 }
+        dashboard: { totalUsers: 0, totalDraws: 0 },
+        infoModalTitle: '',
+        infoModalBody: ''
       };
     },
     mounted: function () {
@@ -26,6 +28,18 @@ pageReady(function () {
         alert('Error: ' + err.message);
       });
     },
-    methods: {}
+    methods: {
+      showInfoModal: function (key) {
+        var info = {
+          totalUsers: { title: 'মোট ব্যবহারকারী', body: 'সিস্টেমে নিবন্ধিত মোট <strong>ব্যবহারকারী</strong>র সংখ্যা।<br><br>ব্যবহারকারী ম্যানেজ করতে কার্ডে ক্লিক করুন।' },
+          totalDraws: { title: 'মোট ড্র', body: 'সংরক্ষিত মোট <strong>ড্র নম্বর</strong>ের সংখ্যা।<br><br>ড্র ম্যানেজ করতে কার্ডে ক্লিক করুন।' }
+        };
+        var d = info[key] || { title: 'তথ্য', body: '' };
+        this.infoModalTitle = d.title;
+        this.infoModalBody = d.body;
+        var el = document.getElementById('infoModal');
+        if (el) { var modal = new bootstrap.Modal(el); modal.show(); }
+      }
+    }
   });
 });
