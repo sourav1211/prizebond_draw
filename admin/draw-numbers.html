@@ -40,6 +40,22 @@
         </ul>
 
         <div v-if="tab === 'pdf'">
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-3">
+              <label class="form-label">দ্রুত পূরণ — প্রাইজ</label>
+              <select class="form-select" v-model="quickPrize">
+                <option value="">—</option>
+                <option value="১ম">১ম</option><option value="২য়">২য়</option><option value="৩য়">৩য়</option>
+                <option value="৪র্থ">৪র্থ</option><option value="৫ম">৫ম</option><option value="৬ষ্ঠ">৬ষ্ঠ</option>
+                <option value="শেষ ২">শেষ ২</option><option value="শেষ ১">শেষ ১</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">দ্রুত পূরণ — টাকা</label>
+              <input class="form-control" v-model="quickAmount" type="number" placeholder="0">
+            </div>
+          </div>
+
           <div class="mb-4">
             <label class="form-label">{{ labels.pdfLabel }}</label>
             <div class="upload-area" @click="$refs.pdfInput.click()" @dragover.prevent @drop.prevent="handleDrop">
@@ -103,7 +119,10 @@
                       </select>
                     </td>
                     <td><input class="form-control form-control-sm" v-model="n.drawAmount" type="number" style="width:100px"></td>
-                    <td><button class="btn btn-sm btn-outline-danger" @click="preview.splice(idx,1)">✕</button></td>
+                    <td class="text-nowrap">
+                      <button class="btn btn-sm btn-outline-success me-1" @click="copyToRow(n)" title="উপরের মান কপি করুন">📋</button>
+                      <button class="btn btn-sm btn-outline-danger" @click="preview.splice(idx,1)">✕</button>
+                    </td>
                   </tr>
                 </tbody>
               </table>

@@ -16,7 +16,9 @@ pageReady(function () {
         confirmBusy: false,
         manualNumber: '',
         manualPrize: '',
-        manualAmount: ''
+        manualAmount: '',
+        quickPrize: '',
+        quickAmount: ''
       };
     },
     mounted: function () {
@@ -114,6 +116,11 @@ pageReady(function () {
           alert(LABELS.admin.addNumbers.duplicate);
         }
         self.manualNumber = '';
+      },
+      copyToRow: function (n) {
+        var self = this;
+        n.drawPrizeTier = self.quickPrize;
+        n.drawAmount = Number(self.quickAmount) || 0;
       },
       confirmNumbers: function () {
         var self = this;
