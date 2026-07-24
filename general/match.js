@@ -25,6 +25,10 @@ pageReady(function () {
       self.loadData();
     },
     methods: {
+      showInfoModal: function () {
+        var el = document.getElementById('infoModal');
+        if (el) { var modal = new bootstrap.Modal(el); modal.show(); }
+      },
       loadData: function () {
         var self = this;
         var dPromise = db.collection(CURL.drawMonthYear).get();

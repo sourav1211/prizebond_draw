@@ -18,7 +18,10 @@
   <div id="pageApp" v-cloak>
     <div class="container-fluid py-3" style="max-width:1200px;">
       <div class="section-card">
-        <h5 class="section-title">{{ labels.title }}</h5>
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <h5 class="section-title mb-0">{{ labels.title }}</h5>
+          <button class="info-btn-animated" @click="showInfoModal" title="তথ্য">i</button>
+        </div>
         <div class="row g-3 align-items-end">
           <div class="col-md-6">
             <label class="form-label">{{ labels.selectDraw }}</label>
@@ -110,6 +113,32 @@
       </div>
     </div>
   </div>
+
+  <div class="modal fade" id="infoModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title">তথ্য — ফলাফল যাচাই</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="mb-0" style="padding-left:1.2em;">
+            <li>ড্র নির্বাচন করে <strong>সকল বন্ড যাচাই</strong> বাটনে ক্লিক করুন।</li>
+            <li>আপনার সক্রিয় বন্ডগুলো ড্র নম্বরের সাথে স্বয়ংক্রিয়ভাবে যাচাই করা হয়।</li>
+            <li>নতুন যাচাই করা বন্ড নম্বর <strong>ফলাফল যাচাই</strong> সেকশনে দেখানো হয়।</li>
+            <li>বিজয়ী বন্ডের তালিকা <strong>পুরস্কারের তালিকা</strong> সেকশনে দেখুন।</li>
+            <li>পুরস্কার পেলে <strong>এনক্যাশ</strong> বাটনে ক্লিক করে এনক্যাশ করতে পারবেন।</li>
+            <li>একই বন্ড দিয়ে একবারের বেশি যাচাই করা যায় না।</li>
+            <li>এক্সেলে এক্সপোর্ট করতে <strong>Export Excel</strong> বাটন ক্লিক করুন।</li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-success btn-sm" data-bs-dismiss="modal">বুঝেছি</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="footerContainer"></div>
   <script src="../js/lib/vue.min.js"></script>
   <script src="../js/lib/firebase-app-compat.js"></script>
