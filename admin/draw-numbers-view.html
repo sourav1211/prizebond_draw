@@ -50,7 +50,10 @@
                   <td>{{ n.drawSerialNumber }}</td>
                   <td>{{ n.drawPrizeTier }}</td>
                   <td class="prize-amount">{{ formatNumber(n.drawAmount) }}</td>
-                  <td><button class="btn btn-sm btn-outline-primary" @click="editNumber(n)">{{ LABELS.default.edit }}</button></td>
+                  <td class="text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary me-1" @click="editNumber(n)">{{ LABELS.default.edit }}</button>
+                    <button class="btn btn-sm btn-outline-danger" @click="deleteNumber(n)">{{ LABELS.default.delete }}</button>
+                  </td>
                 </tr>
               </tbody>
               <tbody v-else>

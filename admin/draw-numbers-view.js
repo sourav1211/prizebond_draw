@@ -86,6 +86,23 @@ pageReady(function () {
             Swal.fire({ icon: 'success', title: 'আপডেট করা হয়েছে', confirmButtonText: 'OK' });
           })
           .catch(function (err) { self.editBusy = false; alert('Error: ' + err.message); });
+      },
+      deleteNumber: function (item) {
+        var self = this;
+        Swal.fire({
+          icon: 'warning', title: 'এই নম্বর ডিলিট করবেন? ' + item.drawSerialNumber + '?',
+          showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: 'OK',
+          cancelButtonText: LABELS.default.cancel
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            withLoading(db.collection(CURL.drawNumbers).doc(item.id).delete(), 'ডিলিট হচ্ছে...')
+              .then(function () {
+                self.numbers = self.numbers.filter(function (n) { return n.id !== item.id; });
+                Swal.fire({ icon: 'success', title: 'ডিলিট করা হয়েছে', confirmButtonText: 'OK' });
+              })
+              .catch(function (err) { alert('Error: ' + err.message); });
+          }
+        });
       }
     }
   });
