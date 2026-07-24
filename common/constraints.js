@@ -23,7 +23,7 @@ var LABELS = {
     noResult: 'কোন ফলাফল পাওয়া যায়নি',
     back: '← ফিরে যান',
     close: 'বন্ধ করুন',
-    excel: 'Excel',
+    excel: 'Export Excel',
     confirm: 'কনফার্ম করুন',
     logout: 'লগআউট'
   },

@@ -764,6 +764,36 @@ html, body {
   background: rgba(255,255,255,0.2);
 }
 
+/* ===== INFO BUTTON ANIMATED ===== */
+.info-btn-animated {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #198754;
+  background: #198754;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  font-style: italic;
+  font-family: Georgia, serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  animation: infoPulse 2s infinite;
+  transition: transform 0.2s;
+  padding: 0;
+  line-height: 1;
+}
+.info-btn-animated:hover {
+  transform: scale(1.15);
+}
+@keyframes infoPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(25,135,84,0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(25,135,84,0); }
+}
+
 /* ===== CAMERA OCR OVERLAY START ===== */
 .camera-overlay {
   position: fixed;

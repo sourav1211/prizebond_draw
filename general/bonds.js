@@ -113,6 +113,10 @@ pageReady(function () {
         var el = this.$refs.bankDropdown;
         if (el && !el.contains(e.target)) this.showBankDropdown = false;
       },
+      showInfoModal: function () {
+        var el = document.getElementById('infoModal');
+        if (el) { var modal = new bootstrap.Modal(el); modal.show(); }
+      },
       loadBonds: function () {
         var self = this;
         withLoading(db.collection(CURL.userBonds)
