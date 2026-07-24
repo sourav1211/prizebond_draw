@@ -37,6 +37,10 @@ pageReady(function () {
         .catch(function (err) { alert('Error: ' + err.message); });
     },
     methods: {
+      showInfoModal: function () {
+        var el = document.getElementById('infoModal');
+        if (el) { var modal = new bootstrap.Modal(el); modal.show(); }
+      },
       loadNumbers: function () {
         var self = this;
         if (!self.selectedDrawId) return;
