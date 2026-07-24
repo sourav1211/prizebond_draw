@@ -38,9 +38,11 @@ pageReady(function () {
           })
           .then(function () {
             self.draws.sort(function (a, b) {
-              var yearDiff = (b.drawYear || '0').localeCompare(a.drawYear || '0');
-              if (yearDiff !== 0) return yearDiff;
-              return (b.drawMonth || '').localeCompare(a.drawMonth || '');
+              var pa = (a.drawPublishDate || '').split('-');
+              var pb = (b.drawPublishDate || '').split('-');
+              var dateA = new Date(pa[2], pa[1] - 1, pa[0]);
+              var dateB = new Date(pb[2], pb[1] - 1, pb[0]);
+              return dateB - dateA;
             });
           })
           .catch(function (err) { alert('Error: ' + err.message); });
