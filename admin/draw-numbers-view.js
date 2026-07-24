@@ -35,6 +35,7 @@ pageReady(function () {
             n.id = doc.id;
             self.numbers.push(n);
           });
+          self.numbers.sort(function (a, b) { return (Number(b.drawAmount) || 0) - (Number(a.drawAmount) || 0); });
         }).catch(function (err) { alert('Error: ' + err.message); });
       }
     },
