@@ -340,7 +340,7 @@ pageReady(function () {
         }).then(function (result) {
           if (result.isConfirmed) {
             withLoading(db.collection(CURL.userBonds).doc(bond.id).delete())
-              .then(function () { self.loadBonds(); })
+              .then(function () { self.loadBonds(); Swal.fire({ icon: 'success', title: 'ডিলিট করা হয়েছে', confirmButtonText: 'OK' }); })
               .catch(function (err) { alert('Error: ' + err.message); });
           }
         });
