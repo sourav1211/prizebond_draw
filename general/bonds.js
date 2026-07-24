@@ -10,7 +10,7 @@ pageReady(function () {
         labels: LABELS.general.bonds,
         currentUser: getSession() || {},
         bonds: [],
-        tableState: { page: 1, search: '', perPage: 10 },
+        tableState: { page: 1, search: '', perPage: 10, statusFilter: 'all' },
         bondForm: {
           isEdit: false, id: '',
           bondSerialNumber: '', bondSeriesFirst: '', bondSeriesSecond: '',
@@ -69,6 +69,8 @@ pageReady(function () {
       document.removeEventListener('click', this.handleOutsideClick);
     },
     watch: {
+      'tableState.statusFilter': function () { this.tableState.page = 1; },
+      'tableState.search': function () { this.tableState.page = 1; },
       'bondForm.bondSerialNumber': function (val) {
         this.bondForm.bondSerialNumber = val.replace(/\D/g, '');
       }
@@ -80,6 +82,18 @@ pageReady(function () {
       filteredBanks: function () {
         var q = (this.bankSearch || '').toLowerCase();
         return BANGLADESH_BANKS.filter(function (b) { return b.toLowerCase().indexOf(q) >= 0; });
+      },
+      filteredBonds: function () {
+        var f = this.tableState.statusFilter;
+        if (f === 'all') return this.bonds;
+        var self = this;
+        return this.bonds.filter(function (b) {
+          if (f === 'active') return b.bondIsActive == 1;
+          if (f === 'won') return b.bondIsGotPrize == 1 && b.bondIsActive == 0;
+          if (f === 'rejected') return b.bondIsActive == 0 && b.bondRejectReason && b.bondIsGotPrize != 1;
+          if (f === 'inactive') return b.bondIsActive == 0 && !b.bondRejectReason && b.bondIsGotPrize != 1;
+          return true;
+        });
       }
       // CAMERA OCR START
       // confidenceClass computed - removed, using ocrConfidence directly

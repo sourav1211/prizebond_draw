@@ -111,7 +111,8 @@
     var wrap = document.createElement('div');
     wrap.id = 'floatingRefreshWrap';
     wrap.innerHTML =
-      '<div id="refreshTab" class="refresh-tab" title="রিফ্রেশ">⟳</div>' +
+      '<div id="refreshTab" class="refresh-tab" title="রিফ্রেশ"><</div>' +
+      // '<div id="refreshTab" class="refresh-tab" title="রিফ্রেশ">⟳</div>' +
       '<div id="refreshPanel" class="refresh-panel"><button id="refreshBtn" class="refresh-btn">⟳ রিফ্রেশ</button></div>';
     document.body.appendChild(wrap);
     document.getElementById('refreshTab').addEventListener('click', function () {

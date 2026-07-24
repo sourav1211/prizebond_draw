@@ -21,10 +21,17 @@
           <h5 class="section-title mb-0">{{ labels.title }}</h5>
           <button class="btn btn-success btn-sm" @click="showAddModal">{{ labels.addNew }}</button>
         </div>
-        <template v-for="pg in [getPg(bonds, tableState, ['bondDbId','bondSerialNumber','bondLabelBankName','bondLabelBankLocation','bondSerialNumberSequence'])]">
+        <template v-for="pg in [getPg(filteredBonds, tableState, ['bondDbId','bondSerialNumber','bondLabelBankName','bondLabelBankLocation','bondSerialNumberSequence','bondInsertDate'])]">
           <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
               <input class="form-control form-control-sm" style="max-width:250px" v-model="tableState.search" :placeholder="LABELS.default.search">
+              <select class="form-select form-select-sm" style="width:auto" v-model="tableState.statusFilter">
+                <option value="all">সকল</option>
+                <option value="active">Active</option>
+                <option value="won">Won</option>
+                <option value="rejected">রিজেক্ট</option>
+                <option value="inactive">Inactive</option>
+              </select>
               <select class="form-select form-select-sm" style="width:auto" v-model="tableState.perPage">
                 <option value="5">5</option><option value="10">10</option><option value="25">25</option><option value="50">50</option>
                 <option value="0">All</option>
@@ -93,6 +100,7 @@
                   <button class="btn btn-outline-secondary camera-btn d-sm-none" type="button" @click="openCamera" :title="labels.cameraScan">📷</button>
                 </div>
                 <small class="text-muted camera-status" v-if="ocrStatus">{{ ocrStatus }}</small>
+                <small class="text-warning text-warning-cam d-sm-none" v-if="!ocrStatus" style="font-size:0.72em;">* ক্যামেরা স্ক্যানের পর নম্বর যাচাই করুন</small>
               </div>
               <!-- CAMERA OCR END -->
               <div class="row g-2 mb-3">
