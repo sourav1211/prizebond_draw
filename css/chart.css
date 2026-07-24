@@ -1,0 +1,42 @@
+/* ===== DRAW CHART ===== */
+.draw-chart-section {
+  margin-top: 1.5rem;
+}
+.draw-chart-section .section-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.draw-chart-wrapper {
+  position: relative;
+  width: 100%;
+  max-height: 400px;
+}
+.draw-chart-wrapper canvas {
+  width: 100% !important;
+}
+.draw-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.5rem;
+  margin-top: 0.75rem;
+  justify-content: center;
+}
+.draw-chart-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: #555;
+}
+.draw-chart-legend-color {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.draw-chart-empty {
+  text-align: center;
+  padding: 2rem;
+  color: #999;
+  font-size: 0.9rem;
+}

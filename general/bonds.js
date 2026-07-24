@@ -29,6 +29,8 @@ pageReady(function () {
         bengaliYears: bengaliYears,
         rejectFormBond: null,
         rejectFormReason: '',
+        rejectFormReasonCustom: '',
+        rejectReasons: ['নষ্ট হয়ে গেছে', 'ছিঁড়ে গেছে','হারিয়ে গেছে','উপহার দিয়েছি', 'বিক্রি করে দিয়েছি', 'অন্যান্য'],
         bondDetail: null,
         showBankDropdown: false,
         bankSearch: '',
@@ -297,15 +299,17 @@ pageReady(function () {
       showRejectModal: function (bond) {
         this.rejectFormBond = bond;
         this.rejectFormReason = '';
+        this.rejectFormReasonCustom = '';
         var el = document.getElementById('rejectModal');
         var modal = new bootstrap.Modal(el);
         modal.show();
       },
       confirmReject: function () {
         var self = this;
-        if (!self.rejectFormReason.trim()) { alert('রিজেক্টের কারণ লিখুন'); return; }
+        var finalReason = self.rejectFormReason === 'অন্যান্য' ? self.rejectFormReasonCustom.trim() : self.rejectFormReason.trim();
+        if (!finalReason) { alert('রিজেক্টের কারণ লিখুন'); return; }
         withLoading(db.collection(CURL.userBonds).doc(self.rejectFormBond.id).update({
-          bondIsActive: 0, bondRejectReason: self.rejectFormReason.trim(),
+          bondIsActive: 0, bondRejectReason: finalReason,
           bondUpdateDate: getToday(), bondUpdateBy: self.currentUser.id
         }))
           .then(function () {
