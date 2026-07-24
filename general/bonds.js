@@ -30,10 +30,12 @@ pageReady(function () {
         rejectFormBond: null,
         rejectFormReason: '',
         rejectFormReasonCustom: '',
-        rejectReasons: ['নষ্ট হয়ে গেছে', 'ছিঁড়ে গেছে','হারিয়ে গেছে','উপহার দিয়েছি', 'বিক্রি করে দিয়েছি', 'অন্যান্য'],
+        rejectReasons: ['নষ্ট হয়ে গেছে', 'ছিঁড়ে গেছে','হারিয়ে গেছে','উপহার দিয়েছি', 'বিক্রি করে দিয়েছি', 'অন্যান্য'],
         bondDetail: null,
         showBankDropdown: false,
         bankSearch: '',
+        bondFormMessage: { text: '', type: '' },
+        _continueSave: false,
         // CAMERA OCR START
         showCamera: false,
         flashOn: false,
@@ -150,6 +152,8 @@ pageReady(function () {
           .catch(function (err) { console.error(err); });
       },
       showAddModal: function () {
+        this._continueSave = false;
+        this.bondFormMessage = { text: '', type: '' };
         var userName = this.currentUser.userFullName || this.currentUser.userName;
         var match = this.beneficiaryOptions.find(function (b) { return b.beneficiaryName === userName; });
         this.bondForm = {
@@ -186,10 +190,19 @@ pageReady(function () {
           })
           .catch(function () { self.bondFormAutoDbId = prefix + '00001'; });
       },
+      saveAndContinue: function () {
+        this._continueSave = true;
+        this.bondFormMessage = { text: '', type: '' };
+        this.saveBond();
+      },
       saveBond: function () {
         var self = this;
         if (!self.bondForm.bondSerialNumber || !self.bondForm.bondSeriesFirst || !self.bondForm.bondSeriesSecond) {
-          // alert(self.labels.fillAll);
+          if (self._continueSave) {
+            self.bondFormMessage = { text: self.labels.fillAll, type: 'error' };
+            self.bondBusy = false;
+            return;
+          }
           Swal.fire({ icon: 'warning', title: self.labels.fillAll, confirmButtonText: 'OK' }); return;
         }
         self.bondBusy = true;
@@ -205,14 +218,21 @@ pageReady(function () {
           });
           if (isDup) {
             self.bondBusy = false;
+            if (self._continueSave) {
+              self.bondFormMessage = { text: self.labels.duplicateSerial, type: 'error' };
+              return;
+            }
             Swal.fire({ icon: 'warning', title: self.labels.duplicateSerial, confirmButtonText: 'OK' });
-            // alert(self.labels.duplicateSerial);
             return;
           }
           // continue saving
           self._doSaveBond();
         }).catch(function (err) {
           self.bondBusy = false;
+          if (self._continueSave) {
+            self.bondFormMessage = { text: 'Error: ' + err.message, type: 'error' };
+            return;
+          }
           alert('Error: ' + err.message);
         });
       },
@@ -237,9 +257,14 @@ pageReady(function () {
           withLoading(db.collection(CURL.userBonds).doc(self.bondForm.id).update(data))
             .then(function () {
               self.bondBusy = false; closeModal('bondModal'); self.loadBonds();
+              self._continueSave = false;
               Swal.fire({ icon: 'success', title: self.labels.updated, confirmButtonText: 'OK' });
             })
-            .catch(function (err) { self.bondBusy = false; alert('Error: ' + err.message); });
+            .catch(function (err) {
+              self.bondBusy = false;
+              if (self._continueSave) { self.bondFormMessage = { text: 'Error: ' + err.message, type: 'error' }; return; }
+              alert('Error: ' + err.message);
+            });
         } else {
           data.bondUserId = self.currentUser.id;
           data.bondDbId = self.bondFormAutoDbId;
@@ -254,21 +279,43 @@ pageReady(function () {
 
           withLoading(db.collection(CURL.userBonds).add(data))
             .then(function () {
-              self.bondBusy = false; closeModal('bondModal'); self.loadBonds();
-              var isDbIdValid = self.bondFormAutoDbId && self.bondFormAutoDbId !== '—';
-              var swalHtml = isDbIdValid
-                ? 'বন্ড Db ID: <br><strong style="font-size:1.8em;">' + self.bondFormAutoDbId + '</strong>'
-                : 'বন্ড নম্বর: <br><strong style="font-size:1.8em;">' + self.bondForm.bondSerialNumber + '</strong>';
-              Swal.fire({
-                icon: 'success', title: self.labels.saved,
-                html: swalHtml,
-                confirmButtonText: 'OK', allowOutsideClick: false, allowEscapeKey: false
-              });
+              self.loadBonds();
+              if (self._continueSave) {
+                self._continueSave = false;
+                var savedDbId = self.bondFormAutoDbId;
+                self.bondForm.bondSerialNumber = '';
+                self.bondForm.bondSeriesFirst = '';
+                self.bondForm.bondSeriesSecond = '';
+                self.bondFormAutoDbId = '—';
+                self.bondBusy = false;
+                self.bondFormMessage = { text: 'বন্ড যোগ করা হয়েছে, নতুন আরেকটি বন্ড যুক্ত করুন', type: 'success' };
+                self.$nextTick(function () {
+                  var el = document.querySelector('#bondSerialInput');
+                  if (el) el.focus();
+                });
+              } else {
+                self.bondBusy = false; closeModal('bondModal');
+                var isDbIdValid = self.bondFormAutoDbId && self.bondFormAutoDbId !== '—';
+                var swalHtml = isDbIdValid
+                  ? 'বন্ড Db ID: <br><strong style="font-size:1.8em;">' + self.bondFormAutoDbId + '</strong>'
+                  : 'বন্ড নম্বর: <br><strong style="font-size:1.8em;">' + self.bondForm.bondSerialNumber + '</strong>';
+                Swal.fire({
+                  icon: 'success', title: self.labels.saved,
+                  html: swalHtml,
+                  confirmButtonText: 'OK', allowOutsideClick: false, allowEscapeKey: false
+                });
+              }
             })
-            .catch(function (err) { self.bondBusy = false; alert('Error: ' + err.message); });
+            .catch(function (err) {
+              self.bondBusy = false;
+              if (self._continueSave) { self.bondFormMessage = { text: 'Error: ' + err.message, type: 'error' }; return; }
+              alert('Error: ' + err.message);
+            });
         }
       },
       editBond: function (bond) {
+        this._continueSave = false;
+        this.bondFormMessage = { text: '', type: '' };
         var parts = (bond.bondSerialNumberSequence || '').split(' ');
         this.bondForm = {
           isEdit: true, id: bond.id, bondSerialNumber: bond.bondSerialNumber,
@@ -285,11 +332,18 @@ pageReady(function () {
         modal.show();
       },
       deleteBond: function (bond) {
-        if (!confirm(this.labels.confirmDelete + ' ' + bond.bondDbId)) return;
         var self = this;
-        withLoading(db.collection(CURL.userBonds).doc(bond.id).delete())
-          .then(function () { self.loadBonds(); })
-          .catch(function (err) { alert('Error: ' + err.message); });
+        Swal.fire({
+          icon: 'warning', title: this.labels.confirmDelete + ' <br>' + this.labels.fieldBondNumber+': '+ bond.bondSerialNumber ,text: this.labels.confirmDeleteMessage,
+          showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: this.labels.deleteButtonConfirmText,
+          cancelButtonText: LABELS.default.cancel
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            withLoading(db.collection(CURL.userBonds).doc(bond.id).delete())
+              .then(function () { self.loadBonds(); })
+              .catch(function (err) { alert('Error: ' + err.message); });
+          }
+        });
       },
       showDetail: function (bond) {
         this.bondDetail = bond;

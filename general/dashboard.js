@@ -100,6 +100,18 @@ pageReady(function () {
               }
             });
 
+            // Sort draws by publish date ascending (dd-mm-yyyy)
+            var sortedDraws = [];
+            drawsSnap.forEach(function (dDoc) { sortedDraws.push(dDoc); });
+            sortedDraws.sort(function (a, b) {
+              var da = a.data().drawPublishDate || '';
+              var db2 = b.data().drawPublishDate || '';
+              var pa = da.split('-'); var pb = db2.split('-');
+              var dateA = new Date(pa[2], pa[1] - 1, pa[0]);
+              var dateB = new Date(pb[2], pb[1] - 1, pb[0]);
+              return dateA - dateB;
+            });
+
             // Build chart data
             var chartLabels = [];
             var chartInactive = [];
@@ -108,7 +120,7 @@ pageReady(function () {
             var chartWon = [];
             var pendingDrawCount = 0;
 
-            drawsSnap.forEach(function (dDoc) {
+            sortedDraws.forEach(function (dDoc) {
               var drawId = dDoc.id;
               var drawData = dDoc.data();
               var matchedIds = drawMatchMap[drawId] || [];

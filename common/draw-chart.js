@@ -11,6 +11,7 @@
 */
 
 var drawChartInstance = null;
+var drawBlinkTimer = null;
 
 // Custom plugin to draw count labels on each bar segment
 var barLabelPlugin = {
@@ -53,6 +54,7 @@ function renderDrawChart(canvasId, chartData) {
     drawChartInstance.destroy();
     drawChartInstance = null;
   }
+  if (drawBlinkTimer) { clearInterval(drawBlinkTimer); drawBlinkTimer = null; }
 
   if (!chartData || !chartData.labels || chartData.labels.length === 0) {
     canvas.style.display = 'none';
@@ -130,11 +132,38 @@ function renderDrawChart(canvasId, chartData) {
         }
       }
     },
-    plugins: [barLabelPlugin]
+    plugins: [barLabelPlugin, {
+      id: 'blinkFirstTick',
+      afterDraw: function(chart) {
+        var xScale = chart.scales.x;
+        var tick = xScale.getTicks()[0];
+        if (tick == null) return;
+        var meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data[tick]) return;
+        var bar = meta.data[tick];
+        var now = Date.now();
+        var visible = Math.floor(now / 500) % 2 === 0;
+        if (!visible) {
+          var ctx = chart.ctx;
+          ctx.save();
+          ctx.fillStyle = '#dc3545';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(chart.data.labels[tick], bar.x, chart.chartArea.bottom + 6);
+          ctx.restore();
+        }
+      }
+    }]
   });
+
+  drawBlinkTimer = setInterval(function () {
+    if (drawChartInstance) drawChartInstance.update('none');
+  }, 500);
 }
 
 function destroyDrawChart() {
+  if (drawBlinkTimer) { clearInterval(drawBlinkTimer); drawBlinkTimer = null; }
   if (drawChartInstance) {
     drawChartInstance.destroy();
     drawChartInstance = null;

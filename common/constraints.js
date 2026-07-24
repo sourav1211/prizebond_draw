@@ -177,10 +177,13 @@ var LABELS = {
       rejectBtn: 'রিজেক্ট',
       successReject: 'বন্ড রিজেক্ট করা হয়েছে',
       confirmDelete: 'ডিলিট করবেন?',
+      confirmDeleteMessage: 'ডিলিট করলে ডাটাবেস থেকে মুছে যাবে।',
       fillAll: 'সব ফিল্ড পূরণ করুন',
       duplicateSerial: 'এই বন্ড নম্বর ইতিমধ্যে বিদ্যমান',
       // CAMERA OCR START
-      cameraScan: 'ক্যামেরা দিয়ে স্ক্যান করুন'
+      cameraScan: 'ক্যামেরা দিয়ে স্ক্যান করুন',
+      saveAndContinue: 'সংরক্ষণ ও চালিয়ে যান',
+      deleteButtonConfirmText: 'হ্যা, ডিলিট করবো'
       // CAMERA OCR END
     },
     match: {
