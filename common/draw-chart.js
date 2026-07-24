@@ -122,7 +122,14 @@ function renderDrawChart(canvasId, chartData) {
         x: {
           stacked: true,
           grid: { display: false },
-          ticks: { font: { size: 11 } }
+          ticks: {
+            font: { size: 11 },
+            color: function(context) {
+              if (context.index !== 0) return '#666';
+              var visible = Math.floor(Date.now() / 500) % 2 === 0;
+              return visible ? '#dc3545' : '#666';
+            }
+          }
         },
         y: {
           stacked: true,
@@ -132,29 +139,7 @@ function renderDrawChart(canvasId, chartData) {
         }
       }
     },
-    plugins: [barLabelPlugin, {
-      id: 'blinkFirstTick',
-      afterDraw: function(chart) {
-        var xScale = chart.scales.x;
-        var tick = xScale.getTicks()[0];
-        if (tick == null) return;
-        var meta = chart.getDatasetMeta(0);
-        if (!meta || !meta.data || !meta.data[tick]) return;
-        var bar = meta.data[tick];
-        var now = Date.now();
-        var visible = Math.floor(now / 500) % 2 === 0;
-        if (!visible) {
-          var ctx = chart.ctx;
-          ctx.save();
-          ctx.fillStyle = '#dc3545';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'top';
-          ctx.fillText(chart.data.labels[tick], bar.x, chart.chartArea.bottom + 6);
-          ctx.restore();
-        }
-      }
-    }]
+    plugins: [barLabelPlugin]
   });
 
   drawBlinkTimer = setInterval(function () {
