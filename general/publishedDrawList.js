@@ -69,6 +69,7 @@ pageReady(function () {
             items.push(n);
           });
           self.numbers = items;
+          self.numbers.sort(function (a, b) { return (Number(b.drawAmount) || 0) - (Number(a.drawAmount) || 0); });
           self.loaded = true;
           self.loadBusy = false;
         }).catch(function (err) {
