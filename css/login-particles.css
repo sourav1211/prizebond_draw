@@ -1,0 +1,47 @@
+/* Particle Rise — login page background effect
+   Inspired by mintidea.dev + CodePen CSS Rising Particles
+   White glowing bubbles rising from bottom on green gradient background */
+
+.login-particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(135deg, #006747 0%, #009966 50%, #00cc88 100%);
+}
+
+/* Override login-container — gradient now on .login-particles */
+.login-container {
+  background: transparent !important;
+}
+
+.login-particles .lp-dot {
+  position: absolute;
+  bottom: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(255,255,255,0.3));
+  box-shadow: 0 0 8px 2px rgba(255,255,255,0.3);
+  opacity: 0;
+  animation: particleRise var(--lp-dur) var(--lp-delay) ease-in infinite;
+}
+
+@keyframes particleRise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.5);
+  }
+  10% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-105vh) scale(1);
+  }
+}
