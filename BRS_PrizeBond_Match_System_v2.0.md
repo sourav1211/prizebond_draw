@@ -5,11 +5,11 @@
 | **Metadata** | |
 |---|---|
 | **Project Name** | Prize Bond Match System |
-| **Version** | 3.4 |
-| **Date** | 2026-07-21 |
+| **Version** | 3.5a |
+| **Date** | 2026-07-25 |
 | **Prepared By** | System Analyst |
 | **Platform** | Web (Mobile-first, runs on any browser — Android, iOS, Desktop). Accessible via Firebase Hosting URL. |
-| **Tech Stack** | HTML5, CSS3, Vue.js 2.x, Bootstrap 5, pdf.js, Tesseract.js, SweetAlert2, SheetJS (xlsx) — all libraries downloaded locally (no CDN) |
+| **Tech Stack** | HTML5, CSS3, Vue.js 2.x, Bootstrap 5, pdf.js, Chart.js v4.4.7 (local), Tesseract.js, SweetAlert2, SheetJS (xlsx) — all libraries downloaded locally (no CDN) |
 | **Data Store** | Firebase Firestore |
 | **Auth** | Custom userName/password (Firestore users collection), session stored in sessionStorage |
 | **License** | Free & Open — No usage limits |
@@ -80,6 +80,7 @@ prizebond-draw/
 │   ├── dashboard.html + dashboard.js
 │   ├── bonds.html + bonds.js
 │   ├── match.html + match.js
+│   ├── publishedDrawList.html + publishedDrawList.js
 │   ├── pending-drilldown.html + pending-drilldown.js
 │   ├── pending-details.html + pending-details.js
 │   └── bondBeneficiary.html + bondBeneficiary.js
@@ -89,9 +90,11 @@ prizebond-draw/
 │   ├── constraintUrl.js              ← Firestore collection path constants
 │   ├── constraints.js                ← All UI label key-value mappings (Bengali) + BANGLADESH_BANKS array (61 banks)
 │   ├── utils.js                      ← Helper functions (filter, paginate, export, Bengali nums)
+│   ├── draw-chart.js                 ← Chart.js stacked bar chart with bar label plugin, blinking first tick
 │   └── header.html                   ← Top bar + sidebar navigation drawer (opened divs closed by footerContainer text)
 ├── css/
-│   └── style.css                     ← Custom styles (layout, sidebar, cards, loading overlay, seal-toggle, dropdown-search)
+│   ├── style.css                     ← Custom styles (layout, sidebar, cards, loading overlay, seal-toggle, dropdown-search)
+│   └── chart.css                     ← Chart section styles
 ├── js/
 │   ├── login.js                      ← Login Vue instance logic
 │   └── lib/                          ← Downloaded libraries (no CDN)
@@ -104,7 +107,9 @@ prizebond-draw/
 │       ├── pdf.worker.min.js         ← pdf.js web worker
 │       ├── xlsx.full.min.js          ← SheetJS for Excel export
 │       ├── sweetalert2.min.js        ← SweetAlert2 for modals/alerts
+│       ├── chart.umd.min.js          ← Chart.js v4.4.7 (local)
 │       ├── tesseract.min.js          ← Tesseract.js OCR engine
+│       ├── tesseract-worker.min.js   ← Tesseract.js web worker
 │       ├── tesseract-core.wasm       ← Tesseract WASM worker
 │       └── ben.traineddata           ← Bengali script data for OCR
 ├── firebase.json
@@ -149,6 +154,15 @@ prizebond-draw/
 | **`seedBondSeries()` removed** | `bondSeries` collection no longer auto-seeded; `loadBondSeries()` reads existing data only |
 | **BANGLADESH_BANKS static array** | All 61 scheduled banks of Bangladesh listed in `constraints.js` — no Firestore dependency |
 | **Auto-beneficiary on user creation** | When admin creates a new user, a beneficiary with `beneficiaryName = userFullName` is auto-created in `userBondBeneficiary` |
+| **Favicon** | Trophy SVG (`/favicon.svg`) set on all pages via `<link rel="icon" type="image/svg+xml" href="/favicon.svg">` |
+| **Floating refresh button** | Injected by `page-init.js` after login on all non-login pages |
+| **Custom Firestore document IDs** | `userBonds`: `serialNumber-timestamp`; `users`: `username-timestamp` (duplicate validation); `drawMonthYear`: `drawYear-drawNumber-timestamp` (English digits); `drawNumbers`: `serialNumber-drawNumber-timestamp` |
+| **Max 8 active draws** | Create blocked if `drawIsValid == 1` count ≥ 8 in DB |
+| **Future publish date validation** | `_isFuturePublish()` prevents create/update if publish date > today |
+| **Draw isValid toggle** | Edit modal has Bootstrap form-switch for `drawIsValid` (Yes/No). Prevent activating expired draws |
+| **Reject modal with predefined reasons** | 6 radio options: নষ্ট হয়ে গেছে, ছিঁড়ে গেছে, হারিয়ে গেছে, উপহার দিয়েছি, বিক্রি করে দিয়েছি, অন্যান্য (shows textarea for custom) |
+| **Dashboard responsive cards** | General: `col-12 col-md-4`; Admin: `col-12 col-md-6` |
+| **Published Draw List page** | New page `publishedDrawList.html` — general users select draw from dropdown, view published numbers table with search/pagination/Excel export |
 
 ---
 
@@ -164,7 +178,7 @@ prizebond-draw/
 
 | Column | Type | Description |
 |---|---|---|
-| userId | autoId | Firestore auto-generated document ID |
+| userId | string | Custom ID: `username-timestamp` (spaces removed, e.g. `sourav-1721830000000`) |
 | userName | string | Unique, mandatory — used for login |
 | userPassword | string | Plain text password |
 | userIsAdmin | boolean | true = admin, false = general user |
@@ -177,13 +191,13 @@ prizebond-draw/
 
 | Column | Type | Description |
 |---|---|---|
-| drawMonthYearId | autoId | Firestore auto-generated |
+| drawMonthYearId | string | Custom ID: `drawYear-drawNumber-timestamp` (English digits, "তম"→"th", e.g. `2024-100th-1721830000000`) |
 | drawMonth | string | Bengali month (e.g. "০৬") |
 | drawYear | string | Bengali year (e.g. "২০২৬") |
 | drawPublishDate | string | dd-mm-yyyy |
 | drawExpireDate | string | dd-mm-yyyy (+2 years from publish) |
 | drawNumber | string | Draw identifier (e.g. "৯৮ তম") |
-| drawIsValid | 0/1 | Default 1 |
+| drawIsValid | 0/1 | Default 1 — max 8 active (drawIsValid=1) at any time |
 | drawInsertDate | date | |
 | drawUpdateDate | date | |
 | drawInsertBy | string | userId |
@@ -193,6 +207,9 @@ prizebond-draw/
 - **Unique:** `drawMonth` + `drawYear`
 - Every new draw publishes **3 months after** the current draw's publish date
 - Draw expires **2 years** after publish date
+- **Max 8 active draws:** Create blocked if `drawIsValid == 1` count ≥ 8 in DB
+- **Future publish date blocked:** `drawPublishDate` must not be greater than today's date (prevents both create and update)
+- **Expire date validation:** `drawExpireDate` = `drawPublishDate + 2 years`; create/update blocked if expire date is already past
 
 ---
 
@@ -200,7 +217,7 @@ prizebond-draw/
 
 | Column | Type | Description |
 |---|---|---|
-| drawId | autoId | Firestore auto-generated |
+| drawId | string | Custom ID: `drawSerialNumber-drawNumber-timestamp` (e.g. `94048576-100th-1721830000000`); drawNumber comes from linked drawMonthYear |
 | drawMonthYearId | string | FK → drawMonthYear.drawMonthYearId |
 | drawSerialNumber | string | English digits only (e.g. "94048576") |
 | drawSerialNumberSeries | string | Bengali prefix/sequence (e.g. "খ ঘ") |
@@ -217,7 +234,7 @@ prizebond-draw/
 
 | Column | Type | Default | Description |
 |---|---|---|---|
-| bondId | autoId | — | Firestore auto-generated |
+| bondId | string | — | Custom ID: `serialNumber-timestamp` (e.g. `94048576-1721830000000`) |
 | bondUserId | string | — | FK → users.userId |
 | bondSerialNumber | string | — | English digits only (e.g. "94048576") — **unique per user** (validated across active & inactive) |
 | bondSerialNumberSequence | string | — | Bengali prefix (e.g. "খ ঘ") — **mandatory** |
@@ -364,10 +381,10 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 |---|---|
 | **Title** | Draw Month/Year & Number Entry |
 | **Page** | `admin/draws.html`, `admin/draw-numbers.html`, `admin/draw-numbers-list.html`, `admin/draw-numbers-view.html` |
-| **Description** | Admin creates a new `drawMonthYear` entry (month, year, publish date, expire date, draw number) on `admin/draws.html`. Then adds draw numbers on `admin/draw-numbers.html` (scoped to a specific draw via `?drawId=` query param) with two tabs: |
-| | **(Tab 1) PDF Upload:** Upload a Bangladesh Bank draw result PDF → pdf.js extracts Bengali text → converts Bengali digits to English digits (6-7 digits) + extracts Bengali prefix/series → **shows editable preview table** with all extracted data (each row: serialNumber, series, prizeTier, amount). Admin can edit any field, delete rows, then click **"Confirm"** to save to `drawNumbers`. |
+| **Description** | Admin creates a new `drawMonthYear` entry (month, year, publish date, expire date, draw number) on `admin/draws.html`. Create is blocked if expire date is past, if publish date is future, or if 8 active draws already exist. Edit modal has a **Bootstrap form-switch** for `drawIsValid` (Yes/No) — defaults to 1 on create. Prevents activating expired draws. All draw tables sorted by publish date descending. Then admin adds draw numbers on `admin/draw-numbers.html` (scoped to a specific draw via `?drawId=` query param) with two tabs: |
+| | **(Tab 1) PDF Upload:** Upload a Bangladesh Bank draw result PDF → pdf.js extracts Bengali text → converts Bengali digits to English digits (6-7 digits) + extracts Bengali prefix/series → **shows editable preview table** with all extracted data (each row: serialNumber, series, prizeTier, amount). Admin can edit any field, delete rows, **quick-fill প্রাইজ and টাকা inputs** (type once, used for all subsequent rows), **copy icon (📋) per row** to copy serial number to clipboard, then click **"Confirm"** to save to `drawNumbers`. |
 | | **(Tab 2) Manual Input:** Three fields: **সিরিয়াল** (number text), **প্রাইজ** (prize tier dropdown), **টাকা** (amount number). **যোগ করুন** button adds to preview. Preview table shows only serial, prize, amount (no series column — series saved as empty string). Preview supports pagination (50/page). |
-| | **Navigation:** `admin/draws.html` → "Add Numbers" button → `admin/draw-numbers.html?drawId=xxx`. After numbers saved, admin can also view saved numbers on `admin/draw-numbers-view.html?drawId=xxx` which has an edit button per row (modal with serial number, prize tier dropdown, amount; series field not shown). |
+| | **Navigation:** `admin/draws.html` → "Add Numbers" button → `admin/draw-numbers.html?drawId=xxx`. After numbers saved, admin can also view saved numbers on `admin/draw-numbers-view.html?drawId=xxx` which has an edit button per row (modal with serial number, prize tier dropdown, amount; series field not shown) and a **delete button per row** with Swal confirmation. The view table is sorted by amount descending. Document ID column is shown on both the add-numbers preview and the saved-numbers view. |
 
 ### FR-04: General User — Bond Management
 | ID | FR-04 |
@@ -380,7 +397,8 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | | **সিরিজের দ্বিতীয় অক্ষর** (mandatory — dropdown from `bondSeries`), |
 | | **মালিকের নাম** (dropdown from `userBondBeneficiary` — auto-selects the beneficiary matching logged-in user's `userFullName`), |
 | | **বন্ডের সিলের বিবরণ** (collapsible section — toggled by clicking "(+) বন্ডের সিলের বিবরণ (যদি প্রয়োজন হয়)"): দিন, মাস, বছর (Bengali dropdowns), ব্যাংকের নাম (searchable dropdown of 61 scheduled banks from static `BANGLADESH_BANKS` array), লোকেশন (dropdown from `bondLabelLocation`). |
-| | `bondDbId` auto-generated from location prefix. User can **view** (detail overlay), **edit** (modal with pre-filled data, keeps bondDbId), **reject** (opens reason modal, marks `bondIsActive=0` with `bondRejectReason`), and **delete** bonds. |
+| | `bondDbId` auto-generated from location prefix. User can **view** (detail overlay), **edit** (modal with pre-filled data, keeps bondDbId), **reject** (opens reject modal with 6 predefined radio options: নষ্ট হয়ে গেছে, ছিঁড়ে গেছে, হারিয়ে গেছে, উপহার দিয়েছি, বিক্রি করে দিয়েছি, অন্যান্য — "অন্যান্য" shows textarea for custom reason; marks `bondIsActive=0` with `bondRejectReason`), and **delete** (Swal.fire confirmation → success "ডিলিট করা হয়েছে"). |
+| | **"Save and Continue"** button on bond add modal — saves bond, keeps modal open, resets serial/series fields, shows inline green success message "বন্ড যোগ করা হয়েছে, নতুন আরেকটি বন্ড যুক্ত করুন". Serial and series fields reset; seal details and owner retain their values. |
 | | **Validation:** Save aborts if serial number, series first, or series second is empty; if serial number is duplicate (active or inactive); serial number auto-strips non-digit characters. |
 
 ### FR-05: Matching Engine
@@ -416,8 +434,17 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 
 ---
 
-### FR-08: General User — Camera OCR Bond Serial Input
-| ID | FR-08 |
+### FR-09: General User — Published Draw List
+| ID | FR-09 |
+|---|---|
+| **Title** | Published Draw List (General User) |
+| **Page** | `general/publishedDrawList.html` + `general/publishedDrawList.js` |
+| **Description** | General users can browse published draw numbers. A dropdown lists all active draws (sorted by publish date descending). Selecting a draw loads all its published numbers into a data table with search, pagination (5/10/25/50 per page), SL column, and Excel export. Table sorted by amount (টাকা) descending. Shows: #, সিরিয়াল, প্রাইজ, টাকা. Info button (animated pulsing green "i") on page title opens a Bootstrap modal with page-specific info. |
+
+---
+
+### FR-10: General User — Camera OCR Bond Serial Input
+| ID | FR-10 |
 |---|---|
 | **Title** | Camera OCR Serial Number Input (Mobile Only) |
 | **Page** | `general/bonds.html` + `general/bonds.js` |
@@ -444,6 +471,8 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | **Total User Count** | COUNT of all documents in `users` |
 | **Total DrawMonthYear Count** | COUNT of all documents in `drawMonthYear` |
 
+Both cards have animated pulsing green info buttons that open Bootstrap modals with page-specific help.
+
 ### 5.2 General User Dashboard (3 Cards)
 
 | Card | Calculation |
@@ -453,6 +482,10 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | **Total Win** | COUNT(`userBonds` WHERE `bondIsGotPrize = 1`) |
 
 **Note:** Pending count only considers **active** bonds (`bondIsActive = 1`). Bonds that are already won, rejected, or inactive are excluded from pending calculation.
+
+All cards have animated pulsing green info buttons that open Bootstrap modals.
+
+**Stacked Bar Chart** — See dedicated section **5A** below.
 
 ### 5.3 Pending Card — Drill-down (2 Levels)
 
@@ -479,6 +512,79 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 
 ---
 
+### 5A. Stacked Bar Chart — General Dashboard
+
+This is a major feature addition to the general user dashboard. A Chart.js stacked bar chart sits below the three dashboard cards and provides a visual overview of the user's participation across all draws.
+
+#### 5A.1 Library
+- **Chart.js v4.4.7** downloaded locally to `js/lib/chart.umd.min.js` (206KB). No CDN.
+- Loaded via `<script>` tag on `general/dashboard.html`.
+- Shared chart logic in `common/draw-chart.js`.
+
+#### 5A.2 Chart Structure
+- **Type:** Stacked bar chart (vertical bars, one bar per draw).
+- **X-axis:** Draw identifiers (e.g. "৯৮ তম", "৯৯ তম"). **Sorted by publish date ascending** (oldest left, newest right).
+- **Y-axis:** Count of bonds (integer). Auto-scaled by Chart.js.
+- **Stacks:** Each bar is divided into up to 3 stacked segments (layers) representing bond status for that draw:
+
+| Layer | Label (Bengali) | Color (fill) | Border Color |
+|---|---|---|---|
+| Pending (not yet matched) | পেন্ডিং | `rgba(253,126,20,0.55)` | `#fd7e14` (solid orange) |
+| Verified (matched, not a winner) | যাচাইকৃত | `rgba(40,167,69,0.55)` | `#28a745` (solid green) |
+| Winner | বিজয়ী | `rgba(111,66,193,0.55)` | `#6f42c1` (solid purple) |
+
+- **রিজেক্ট (Red) layer removed:** Originally included, but every draw had rejected bonds, making the red bar visually dominant and not useful for analysis. Removed for clarity.
+
+#### 5A.3 Data Source
+For each active draw (`drawIsValid == 1`):
+- **Pending count** = number of user's active bonds that have NO `drawBondMatchingHistory` entry for this draw.
+- **Verified count** = number of user's active bonds that HAVE a history entry but are NOT in `bondWonDetails` for this draw.
+- **Winner count** = number of user's bonds in `bondWonDetails` for this draw.
+
+#### 5A.4 Bar Label Plugin (`barLabelPlugin`)
+- Custom Chart.js plugin defined in `common/draw-chart.js`.
+- After each bar segment renders, draws the count number (e.g. "5") in bold black text centered on the segment.
+- Uses `chart.getDatasetMeta(datasetIndex).data[barIndex]` to get the bar element position.
+- Skips drawing if segment height is too small (< 16px) to avoid text overlap.
+- Font: `bold 13px Arial`.
+
+#### 5A.5 Blinking First Tick (Expiring Draw Indicator)
+- The **first (oldest) x-axis label** blinks in **red** color to indicate the draw is closest to expiry (within 2 years of publish).
+- Implementation:
+  - `ticks.color` callback in x-axis config checks `index === 0` → returns `'#dc3545'` (red), otherwise `'#000'` (black).
+  - A `setInterval(500ms)` (`drawBlinkTimer`) toggles a `blinkOn` flag that alternates the first tick between red and black.
+  - Chart is re-rendered on each interval via `chart.update('none')` (no animation).
+- `destroyDrawChart()` in `common/draw-chart.js` clears the `drawBlinkTimer` interval to prevent memory leaks when navigating away.
+
+#### 5A.6 Chart Ready Flag
+- `chartReady` Vue reactive data, initially `false`.
+- Set to `true` after `new Chart(...)` completes.
+- Used by the info modal to show/hide chart legend description.
+
+#### 5A.7 Chart Info Modal
+- General dashboard info modal includes a description of the three chart colors and the blinking indicator.
+- Triggered by the animated pulsing green info button on the dashboard.
+
+#### 5A.8 CSS
+- `css/chart.css` — dedicated stylesheet for chart section layout.
+- Chart container uses `position: relative; width: 100%; max-height: 400px;`.
+
+#### 5A.9 Files Modified
+| File | Change |
+|---|---|
+| `common/draw-chart.js` | **New file** — `barLabelPlugin`, `destroyDrawChart()`, chart init helper |
+| `css/chart.css` | **New file** — chart section styles |
+| `general/dashboard.html` | `<canvas id="drawChart">`, Chart.js script tag |
+| `general/dashboard.js` | Chart data assembly, `chartReady` flag, `drawBlinkTimer` |
+| `js/lib/chart.umd.min.js` | Chart.js v4.4.7 library (local) |
+
+#### 5A.10 Info Button (Animated Pulsing)
+- Applied to all 3 general dashboard cards and the chart section.
+- CSS `@keyframes pulse` animation with `::after` pseudo-element creating a pulsing green ring.
+- Each opens a Bootstrap modal (`infoModalDashboard`) with page-specific help text describing the chart.
+
+---
+
 ## 6. Non-Functional Requirements
 
 | ID | Requirement |
@@ -486,7 +592,7 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 | NFR-01 | **Zero Cost** — No paid APIs, hosting, or services |
 | NFR-02 | **No Usage Limits** — Unlimited clicks, uploads, and matches |
 | NFR-03 | **Mobile-friendly** — Responsive UI that works on Android Chrome |
-| NFR-04 | **Multi-page structure** — 12 feature-wise HTML+JS pages under `admin/`, `general/`, and root. Shared logic in `common/`. All libraries downloaded locally under `js/lib/`. No CDN, no build tools, no npm. |
+| NFR-04 | **Multi-page structure** — 13 feature-wise HTML+JS pages under `admin/`, `general/`, and root. Shared logic in `common/`. All libraries downloaded locally under `js/lib/`. No CDN, no build tools, no npm. |
 | NFR-05 | **Performance** — Matching 10,000 numbers completes in <3 seconds |
 | NFR-06 | **Data Privacy** — All data (admin + all general users) lives in a single Firebase project owned by the admin. No third-party servers involved. |
 | NFR-07 | **Relational tracking** — All insertBy/updateBy store userId for audit trail |
@@ -544,7 +650,31 @@ The father writes this DbId on the physical bond paper with pencil, then arrange
 - [ ] Match results show draw number (e.g. "৯৮ তম") instead of DB ID.
 - [ ] Edit modal on draw numbers view — allows editing serial number, prize tier, and amount.
 - [ ] Logout button uses SVG icon instead of text.
+- [ ] Custom Firestore document IDs: `userBonds` (serial-timestamp), `users` (username-timestamp), `drawMonthYear` (year-drawNumber-timestamp), `drawNumbers` (serial-drawNumber-timestamp).
+- [ ] Duplicate username validation on user create/edit.
+- [ ] Max 8 active draws enforced on create.
+- [ ] Future publish date validation prevents create/update.
+- [ ] Draw isValid toggle in edit modal with expiry validation.
+- [ ] Draw tables sorted by publish date descending.
+- [ ] Published Draw List page with draw dropdown, data table, search, pagination, Excel export.
+- [ ] "Save and Continue" on bond add modal — saves without closing, resets serial/series.
+- [ ] Delete bond with Swal confirmation and success message.
+- [ ] Quick-fill inputs (প্রাইজ + টাকা) on PDF upload tab, copy icon per row.
+- [ ] Delete button on individual draw numbers with Swal confirmation.
+- [ ] Reject modal with 6 predefined radio options + custom textarea for "অন্যান্য".
+- [ ] Info buttons (animated pulsing) on dashboard cards, আমার বন্ড, ফলাফল যাচাই, and প্রকাশিত ড্র সমুহ pages.
+- [ ] Document ID column shown on draw numbers add and saved tables.
+
+#### Stacked Bar Chart (Section 5A)
+- [ ] Chart.js v4.4.7 loaded locally from `js/lib/chart.umd.min.js`.
+- [ ] Stacked bar chart renders on general dashboard with 3 layers: পেন্ডিং (orange), যাচাইকৃত (green), বিজয়ী (purple). রিজেক্ট (red) layer removed.
+- [ ] Bar label plugin draws count numbers on each segment.
+- [ ] X-axis sorted by publish date ascending (oldest left, newest right).
+- [ ] First (oldest) x-axis tick blinks red via `ticks.color` callback + `setInterval` 500ms.
+- [ ] `destroyDrawChart()` clears blink timer on navigation.
+- [ ] `chartReady` flag set after chart renders.
+- [ ] Chart section has dedicated CSS in `css/chart.css`.
 
 ---
 
-*End of BRS v3.4 — 2026-07-21*
+*End of BRS v3.5a — 2026-07-25*

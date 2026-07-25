@@ -129,8 +129,10 @@ pageReady(function () {
         showSpinner('সংরক্ষণ করা হচ্ছে...');
 
         var batch = db.batch();
+        var enDrawNum = (self.selectedDraw.drawNumber || '').replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); }).replace('তম', 'th');
         self.preview.forEach(function (n) {
-          var ref = db.collection(CURL.drawNumbers).doc();
+          var customId = n.drawSerialNumber + '-' + enDrawNum + '-' + Date.now();
+          var ref = db.collection(CURL.drawNumbers).doc(customId);
           batch.set(ref, {
             drawMonthYearId: self.selectedDraw.id, drawSerialNumber: n.drawSerialNumber,
             drawSerialNumberSeries: n.drawSerialNumberSeries, drawPrizeTier: n.drawPrizeTier,

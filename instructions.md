@@ -649,3 +649,140 @@ Add a live camera OCR feature on `general/bonds.html` that lets users scan bond 
 ### BRS Updated to v3.4
 - Full `BRS_PrizeBond_Match_System_v2.0.md` updated with all changes above
 - Version bumped from 3.3 → 3.4 (date: 2026-07-21)
+
+---
+
+# instruction No. 12
+# instruction date: 25-07-2026
+
+## Draw Management — isValid Toggle & Validations
+- **`drawIsValid` toggle** in draw edit modal: Bootstrap form-switch (Yes/No). Defaults to `1` on create. Prevents activating expired draws (`expireDate < today`).
+- **Fixed `_isExpired()` date parsing bug:** Was using `parts[0]` as year (first part of dd-mm-yyyy). Fixed to use `parts[2]` (third part).
+- **Max 8 active draws:** Create blocked if `drawIsValid == 1` count ≥ 8 in DB.
+- **Future publish date blocked:** `_isFuturePublish()` checks `drawPublishDate > today`. Prevents both create and update.
+
+## Chart — Stacked Bar on General Dashboard (Sub-version 3.5a)
+- **Chart.js v4.4.7** downloaded locally to `js/lib/chart.umd.min.js` (206KB).
+- **This is a major feature** — separated into its own sub-section in BRS (Section 5A).
+
+### Library & Files
+| File | Change |
+|---|---|
+| `js/lib/chart.umd.min.js` | Chart.js v4.4.7 library (local, 206KB) |
+| `common/draw-chart.js` | **New file** — `barLabelPlugin`, `destroyDrawChart()`, chart init helper |
+| `css/chart.css` | **New file** — chart section styles |
+| `general/dashboard.html` | `<canvas id="drawChart">`, Chart.js script tag |
+| `general/dashboard.js` | Chart data assembly, `chartReady` flag, `drawBlinkTimer` |
+
+### Chart Structure
+- **Type:** Stacked bar chart (vertical bars, one bar per draw).
+- **X-axis:** Draw identifiers (e.g. "৯৮ তম"). Sorted by publish date ascending (oldest left, newest right).
+- **Y-axis:** Count of bonds. Auto-scaled.
+
+### Bar Colors & Layers (3 layers)
+
+| Layer | Bengali Label | Fill Color | Border Color |
+|---|---|---|---|
+| Pending (not yet matched) | পেন্ডিং | `rgba(253,126,20,0.55)` | `#fd7e14` (solid orange) |
+| Verified (matched, not winner) | যাচাইকৃত | `rgba(40,167,69,0.55)` | `#28a745` (solid green) |
+| Winner | বিজয়ী | `rgba(111,66,193,0.55)` | `#6f42c1` (solid purple) |
+
+- **রিজেক্ট (Red) layer removed** — every draw had it, not useful for analysis.
+
+### Data Source Per Draw
+- **Pending** = active bonds with NO `drawBondMatchingHistory` entry for this draw.
+- **Verified** = active bonds WITH history entry but NOT in `bondWonDetails` for this draw.
+- **Winner** = bonds in `bondWonDetails` for this draw.
+
+### Bar Label Plugin (`barLabelPlugin`)
+- Custom Chart.js plugin in `common/draw-chart.js`.
+- Draws count number (e.g. "5") in bold black text centered on each bar segment.
+- Skips drawing if segment height < 16px (too small to show text).
+- Font: `bold 13px Arial`.
+
+### Blinking First Tick (Expiring Draw Indicator)
+- First (oldest) x-axis label blinks **red** to indicate draw closest to expiry.
+- `ticks.color` callback: `index === 0` → `'#dc3545'` (red), else `'#000'` (black).
+- `setInterval(500ms)` (`drawBlinkTimer`) toggles `blinkOn` flag, re-renders via `chart.update('none')`.
+- `destroyDrawChart()` clears `drawBlinkTimer` to prevent memory leaks.
+
+### Chart Ready Flag
+- `chartReady` Vue reactive data, initially `false`, set `true` after `new Chart(...)` completes.
+- Used by info modal to show/hide chart legend description.
+
+### Info Modal
+- Dashboard info modal describes three chart colors and blinking indicator.
+- Triggered by animated pulsing green info button.
+
+## Draw Tables Sorted
+- **ড্র প্রকাশের বিবরণী** (draws.html) table sorted by publish date descending.
+- **ড্র নম্বর এন্ট্রি** (draw-numbers-list.html) table sorted by publish date descending.
+- **সংরক্ষিত ড্র নম্বর** (draw-numbers-view.html) table sorted by amount (টাকা) descending.
+- **Published draw numbers** (publishedDrawList.html) table sorted by amount descending.
+
+## New Page: প্রকাশিত ড্র সমুহ (Published Draw List)
+- New files: `general/publishedDrawList.html` + `general/publishedDrawList.js`.
+- New menu item: "প্রকাশিত ড্র সমুহ" in general sidebar section (`common/header.html`).
+- New menuMap entry in `page-init.js`: `publishedDrawList.html` → `menu-g-published`.
+- New labels in `common/constraints.js`: `publishedDrawList` section + `saveAndContinue` + `cameraScan`.
+- **Functionality:** Dropdown lists all active draws sorted by publish date desc. Select a draw → loads published numbers into data table with search, pagination (5/10/25/50), SL column, Excel export. Table sorted by amount desc.
+- Info button (animated pulsing green "i") on page title → opens Bootstrap modal with page-specific info.
+
+## Info Buttons (Animated Pulsing)
+- Added to dashboard cards (general: 3 cards, admin: 2 cards).
+- Added to "আমার বন্ড" (bonds.html) and "ফলাফল যাচাই" (match.html) page titles.
+- Added to "প্রকাশিত ড্র সমুহ" (publishedDrawList.html) page title.
+- CSS animation: `@keyframes pulse` with `::after` pseudo-element creating pulsing green ring.
+- Each opens a Bootstrap modal (`infoModal*`) with page-specific help text.
+
+## Dashboard Responsive Cards
+- General dashboard: `col-12 col-md-4` (3 cards in a row on desktop).
+- Admin dashboard: `col-12 col-md-6` (2 cards in a row on desktop).
+
+## Reject Modal — Predefined Reasons
+- Reject modal on bonds page redesigned with 6 radio options:
+  1. নষ্ট হয়ে গেছে
+  2. ছিঁড়ে গেছে
+  3. হারিয়ে গেছে
+  4. উপহার দিয়েছি
+  5. বিক্রি করে দিয়েছি
+  6. অন্যান্য
+- "অন্যান্য" shows a textarea for custom reason input.
+- Selected value stored in `bondRejectReason`.
+
+## "Save and Continue" Button (Bond Add Modal)
+- New button "সংরক্ষণ ও চালিয়ে যান" on bond add modal.
+- Saves bond → keeps modal open → resets serial number and series fields → shows inline green success message "বন্ড যোগ করা হয়েছে, নতুন আরেকটি বন্ড যুক্ত করুন".
+- Uses `_continueSave` flag to skip modal close. `_continueSave` properly reset after success and on modal re-open.
+- `bondFormMessage` reactive data for inline success/error display.
+
+## Delete Bond — Swal Confirmation
+- `deleteBond()`: `confirm()` → `Swal.fire()` with red-styled title and details.
+- Success: `Swal.fire("সফল", "ডিলিট করা হয়েছে", "success")`.
+
+## Quick-fill Inputs on PDF Upload Tab
+- Two inputs above the preview table: **প্রাইজ** (prize tier dropdown) and **টাকা** (amount number).
+- Type once → all subsequently extracted rows get these values auto-filled.
+- **Copy icon (📋)** per row copies the serial number to clipboard via `navigator.clipboard.writeText()`.
+
+## Delete Button on Individual Draw Numbers
+- সংরক্ষিত ড্র নম্বর (draw-numbers-view.html) table has a delete button per row.
+- `Swal.fire()` confirmation → deletes document from Firestore → removes from local array → success message.
+- `deleteDoc` added to `constraintUrl.js` (`drawNumbers`).
+
+## Custom Firestore Document IDs
+All new inserts use custom human-readable IDs (no migration — existing docs keep auto-generated IDs):
+- **`userBonds`**: `serialNumber-timestamp` (e.g., `94048576-1721830000000`)
+- **`users`**: `username-timestamp` (spaces removed, e.g., `sourav-1721830000000`) — **duplicate username validation** queries Firestore `where userName ==`, excludes current user on edit.
+- **`drawMonthYear`**: `drawYear-drawNumber-timestamp` (English digits, "তম"→"th", e.g., `2024-100th-1721830000000`)
+- **`drawNumbers`**: `drawSerialNumber-drawNumber-timestamp` (e.g., `94048576-100th-1721830000000`); drawNumber comes from linked drawMonthYear.
+
+## Document ID Column in Tables
+- "ডকুমেন্ট আইডি" column added to:
+  - ড্র নম্বর এন্ট্রি (draw-numbers-list.html) — shows `d.id`
+  - সংরক্ষিত ড্র নম্বর (draw-numbers-view.html) — shows `d.id`
+
+## BRS Updated to v3.5a
+- Full `BRS_PrizeBond_Match_System_v2.0.md` updated with all changes above.
+- Version bumped from 3.4 → 3.5a (date: 2026-07-25).
+- **Stacked bar chart separated into its own sub-section (BRS Section 5A)** as a major feature addition.
