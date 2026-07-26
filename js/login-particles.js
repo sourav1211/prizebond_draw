@@ -14,8 +14,8 @@
 
     var left = (i * 4) % 100;
     var size = (i % 4) * 4 + 8;
-    var delay = (i * 1.5) % 20;
-    var dur = (i * 1.2) % 12 + 10;
+    var delay = (i * 0.15) % 3;
+    var dur = (i * 0.8) % 8 + 6;
 
     dot.style.left = left + '%';
     dot.style.width = size + 'px';
