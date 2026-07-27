@@ -13,7 +13,7 @@ pageReady(function () {
         tableState: { page: 1, search: '', perPage: 10, statusFilter: 'all' },
         bondForm: {
           isEdit: false, id: '',
-          bondSerialNumber: '', bondSeriesFirst: '', bondSeriesSecond: '',
+          bondSerialNumber: '', bondSeriesFirst: '', bondSeriesSecond: '', bondComment: '',
           bondLabelDay: '', bondLabelMonth: '', bondLabelYear: '',
           bondLabelBankName: '', bondLabelBankLocation: '',
           bondOwnerName: '', userBondBeneficiaryId: ''
@@ -133,10 +133,8 @@ pageReady(function () {
               self.bonds.push(d);
             });
             self.bonds.sort(function (a, b) {
-              var pa = (a.bondInsertDate || '').split(' ')[0].split('-');
-              var pb = (b.bondInsertDate || '').split(' ')[0].split('-');
-              var da = new Date(pa[2], pa[1] - 1, pa[0]);
-              var db = new Date(pb[2], pb[1] - 1, pb[0]);
+              var da = new Date((a.bondInsertDate || '').replace(/(\d{2})-(\d{2})-(\d{4})/, '$2/$1/$3'));
+              var db = new Date((b.bondInsertDate || '').replace(/(\d{2})-(\d{2})-(\d{4})/, '$2/$1/$3'));
               return db - da;
             });
           })
@@ -164,7 +162,7 @@ pageReady(function () {
         var match = this.beneficiaryOptions.find(function (b) { return b.beneficiaryName === userName; });
         this.bondForm = {
           isEdit: false, id: '',
-          bondSerialNumber: '', bondSeriesFirst: '', bondSeriesSecond: '',
+          bondSerialNumber: '', bondSeriesFirst: '', bondSeriesSecond: '', bondComment: '',
           bondLabelDay: '', bondLabelMonth: '', bondLabelYear: '',
           bondLabelBankName: '', bondLabelBankLocation: '',
           bondOwnerName: '', userBondBeneficiaryId: match ? match.id : ''
@@ -254,6 +252,7 @@ pageReady(function () {
           bondLabelDay: self.bondForm.bondLabelDay, bondLabelMonth: self.bondForm.bondLabelMonth,
           bondLabelYear: self.bondForm.bondLabelYear, bondLabelDate: dateStr,
           bondLabelBankName: self.bondForm.bondLabelBankName, bondLabelBankLocation: self.bondForm.bondLabelBankLocation,
+          bondComment: self.bondForm.bondComment || '',
           bondOwnerName: ownerName,
           userBondBeneficiaryId: self.bondForm.userBondBeneficiaryId || '',
           bondUpdateDate: getToday(), bondUpdateBy: self.currentUser.id
@@ -328,6 +327,7 @@ pageReady(function () {
         this.bondForm = {
           isEdit: true, id: bond.id, bondSerialNumber: bond.bondSerialNumber,
           bondSeriesFirst: parts[0] || '', bondSeriesSecond: parts[1] || '',
+          bondComment: bond.bondComment || '',
           bondLabelDay: bond.bondLabelDay, bondLabelMonth: bond.bondLabelMonth,
           bondLabelYear: bond.bondLabelYear, bondLabelBankName: bond.bondLabelBankName,
           bondLabelBankLocation: bond.bondLabelBankLocation,
