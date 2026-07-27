@@ -505,11 +505,11 @@ pageReady(function () {
         canvas.height = video.videoHeight;
         var ctx = canvas.getContext('2d');
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        // Crop the center 60% area (the scan rectangle)
-        var cropX = canvas.width * 0.2;
-        var cropY = canvas.height * 0.25;
-        var cropW = canvas.width * 0.6;
-        var cropH = canvas.height * 0.5;
+        // Crop the center area (the scan rectangle)
+        var cropX = canvas.width * 0.25;
+        var cropY = canvas.height * 0.41;
+        var cropW = canvas.width * 0.5;
+        var cropH = canvas.height * 0.18;
         var cropCanvas = document.createElement('canvas');
         cropCanvas.width = cropW;
         cropCanvas.height = cropH;
