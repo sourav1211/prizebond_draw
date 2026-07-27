@@ -33,9 +33,11 @@ pageReady(function () {
             var draws = [];
             results[0].forEach(function (doc) { var d = doc.data(); d.id = doc.id; draws.push(d); });
             draws.sort(function (a, b) {
-              var yearDiff = (b.drawYear || '0').localeCompare(a.drawYear || '0');
-              if (yearDiff !== 0) return yearDiff;
-              return (b.drawMonth || '').localeCompare(a.drawMonth || '');
+              var pa = (a.drawPublishDate || '').split('-');
+              var pb = (b.drawPublishDate || '').split('-');
+              var da = new Date(pa[2], pa[1] - 1, pa[0]);
+              var db = new Date(pb[2], pb[1] - 1, pb[0]);
+              return db - da;
             });
 
             var bonds = [];

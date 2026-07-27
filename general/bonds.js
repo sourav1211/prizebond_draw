@@ -132,7 +132,13 @@ pageReady(function () {
               d.id = doc.id;
               self.bonds.push(d);
             });
-            self.bonds.sort(function (a, b) { return (a.bondDbId || '').localeCompare(b.bondDbId || ''); });
+            self.bonds.sort(function (a, b) {
+              var pa = (a.bondInsertDate || '').split(' ')[0].split('-');
+              var pb = (b.bondInsertDate || '').split(' ')[0].split('-');
+              var da = new Date(pa[2], pa[1] - 1, pa[0]);
+              var db = new Date(pb[2], pb[1] - 1, pb[0]);
+              return db - da;
+            });
           })
           .catch(function (err) { alert('Error: ' + err.message); });
       },
