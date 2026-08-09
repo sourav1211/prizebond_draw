@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // App uses direct Firestore queries for login (no Firebase Auth).
+    // Allow full access for authenticated app usage.
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
