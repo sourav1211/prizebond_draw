@@ -123,6 +123,7 @@ pageReady(function () {
             sortedDraws.forEach(function (dDoc) {
               var drawId = dDoc.id;
               var drawData = dDoc.data();
+              if (drawData.drawIsValid == 0) return;
               var matchedIds = drawMatchMap[drawId] || [];
               var matchedCount = 0;
               matchedIds.forEach(function (bid) {
