@@ -15,7 +15,13 @@ pageReady(function () {
         matchBusy: false,
         matchResults: [],
         matchTotal: 0,
-        tableState: { page: 1, search: '', perPage: 10 }
+        tableState: { page: 1, search: '', perPage: 10 },
+        // Draw detail (right column)
+        selectedDrawDetail: null,
+        drawBonds: [],
+        drawTableState: { page: 1, search: '', perPage: 10, statusFilter: 'all' },
+        showDrawDetail: false,
+        drawPendingCount: 0
       };
     },
     mounted: function () {
@@ -23,6 +29,22 @@ pageReady(function () {
       var pre = document.getElementById('pre-app-loading');
       if (pre) pre.style.display = 'none';
       self.loadData();
+    },
+    watch: {
+      'drawTableState.statusFilter': function () { this.drawTableState.page = 1; },
+      'drawTableState.search': function () { this.drawTableState.page = 1; }
+    },
+    computed: {
+      filteredDrawBonds: function () {
+        var f = this.drawTableState.statusFilter;
+        if (f === 'all') return this.drawBonds;
+        var self = this;
+        return this.drawBonds.filter(function (b) {
+          if (f === 'done') return b.drawDone;
+          if (f === 'pending') return !b.drawDone;
+          return true;
+        });
+      }
     },
     methods: {
       showInfoModal: function () {
@@ -68,6 +90,48 @@ pageReady(function () {
               self.wins.push(d);
             });
             self.wins.sort(function (a, b) { return (b.wonMatchDate || '').localeCompare(a.wonMatchDate || ''); });
+          })
+          .catch(function (err) { alert('Error: ' + err.message); });
+      },
+      onDrawSelect: function () {
+        var self = this;
+        self.drawBonds = [];
+        self.selectedDrawDetail = null;
+        self.drawTableState = { page: 1, search: '', perPage: 10, statusFilter: 'all' };
+        self.showDrawDetail = false;
+        self.drawPendingCount = 0;
+        if (!self.selectedMatchDrawId) return;
+
+        var drawObj = self.draws.find(function (d) { return d.id === self.selectedMatchDrawId; });
+        if (!drawObj) return;
+        self.selectedDrawDetail = drawObj;
+
+        var userId = self.currentUser.id;
+        var drawId = self.selectedMatchDrawId;
+
+        var bondsPromise = db.collection(CURL.userBonds)
+          .where('bondUserId', '==', userId).where('bondIsActive', '==', 1).get();
+        var historyPromise = db.collection(CURL.drawBondMatchingHistory)
+          .where('historyDrawMonthYearId', '==', drawId).get();
+
+        Promise.all([bondsPromise, historyPromise])
+          .then(function (results) {
+            var bonds = [];
+            results[0].forEach(function (doc) {
+              var b = doc.data();
+              b.id = doc.id;
+              bonds.push(b);
+            });
+            bonds.sort(function (a, b) { return (a.bondDbId || '').localeCompare(b.bondDbId || ''); });
+
+            var historySet = {};
+            results[1].forEach(function (doc) { historySet[doc.data().historyUserBondsId] = true; });
+
+            self.drawBonds = bonds.map(function (b) {
+              b.drawDone = !!historySet[b.id];
+              return b;
+            });
+            self.drawPendingCount = self.drawBonds.filter(function (b) { return !b.drawDone; }).length;
           })
           .catch(function (err) { alert('Error: ' + err.message); });
       },
@@ -164,6 +228,9 @@ pageReady(function () {
             self.matchResults = winsData || [];
             self.matchTotal = (winsData || []).reduce(function (sum, w) { return sum + Number(w.wonPrizeAmount); }, 0);
 
+            // Refresh draw detail table
+            self.onDrawSelect();
+
             return Promise.all([
               db.collection(CURL.bondWonDetails).where('wonUserId', '==', userId).get(),
               db.collection(CURL.drawNumbers).get()
@@ -196,6 +263,12 @@ pageReady(function () {
             self.matchBusy = false;
             alert('Error: ' + err.message);
           });
+      },
+      exportToExcel: function (tableId, fileName) {
+        var ws = XLSX.utils.table_to_sheet(document.getElementById(tableId));
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+        XLSX.writeFile(wb, fileName + '.xlsx');
       },
       encashWin: function (win) {
         var self = this;

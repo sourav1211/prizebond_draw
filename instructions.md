@@ -786,3 +786,56 @@ All new inserts use custom human-readable IDs (no migration — existing docs ke
 - Full `BRS_PrizeBond_Match_System_v2.0.md` updated with all changes above.
 - Version bumped from 3.4 → 3.5a (date: 2026-07-25).
 - **Stacked bar chart separated into its own sub-section (BRS Section 5A)** as a major feature addition.
+
+# instruction No. 14
+# instruction date: 12-08-2026
+
+## Summary of Changes (12-08-2026)
+
+### Camera OCR — ROI Crop Shrunk
+- Scan area shrunk from 60%×50% → 50%×18% (thin horizontal strip for single line number).
+- CSS scan rectangle updated to match (top:41%, left:25%).
+- Crop values updated in `_processFrame` (cropX=25%, cropY=41%, cropW=50%, cropH=18%).
+
+### Date-based Sorting (All Pages)
+All date fields are stored as `dd-mm-yyyy` text strings. Sorting now parses them as real `Date` objects for correct descending order:
+
+- **ফলাফল যাচাই** (`match.js`) — Dropdown sorted by `drawPublishDate` descending.
+- **আমার বন্ড** (`bonds.js`) — Table sorted by `bondInsertDate` descending (includes time: `dd-mm-yyyy hh:mm AM`).
+- **পেন্ডিং ড্র সমূহ** (`pending-drilldown.js`) — Table sorted by `drawPublishDate` descending.
+
+### মন্তব্য (Comment) Field — Bond Modal
+- New text input field added above মালিকের নাম in bond add/edit modal.
+- Saved to Firestore as `bondComment`.
+- Resets when modal closes.
+- Populated when editing existing bond.
+- Cleared on Save and Continue.
+
+### মন্তব্য Column — আমার বন্ড Data Table
+- "মন্তব্য" column added left of Status column.
+- Shows `b.bondComment` or `-` if empty.
+- `bondComment` added as search candidate in `getPg()` filter keys.
+
+### Firestore Security Rules
+- Created `firestore.rules` file with `allow read, write: if true`.
+- Added Firestore config to `firebase.json`.
+- App does not use Firebase Authentication (login queries `users` collection directly), so rules allow all access.
+
+### Inactive Draws Filtered from Dashboard
+- General user dashboard chart now skips draws where `drawIsValid == 0`.
+- Only valid/active draws shown in the stacked bar chart.
+
+### ফলাফল যাচাই — Two-Column Layout Restructured
+- **Left column (col-md-4):** Draw dropdown (sorted by `drawPublishDate` desc) + "সকল বন্ড যাচাই" button.
+- **Right column (col-md-8):**
+  1. **Summary card** ("ড্র বিবরণী") — Bordered grid table showing:
+     - ড্র (draw number)
+     - মাস/বছর (month/year)
+     - মোট বন্ড (total bonds)
+     - মোট পেন্ডিং (total pending)
+  2. **"বিস্তারিত" button** — Toggles bond list table below:
+     - Title "বন্ড তালিকা" left, badges right: `[১০০ তম]` (gray) `[পেন্ডিং: 5]` (yellow) `[মোট: 25]` (green)
+     - Status filter dropdown: সকল / যাচাইকৃত / পেন্ডিং
+     - Search, pagination, Excel export
+     - Each bond shows done/pending status
+  3. After "সকল বন্ড যাচাই" click — detail table refreshes, wins table updates.

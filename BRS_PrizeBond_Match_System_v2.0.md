@@ -5,8 +5,8 @@
 | **Metadata** | |
 |---|---|
 | **Project Name** | Prize Bond Match System |
-| **Version** | 3.5a |
-| **Date** | 2026-07-25 |
+| **Version** | 3.7 |
+| **Date** | 2026-08-12 |
 | **Prepared By** | System Analyst |
 | **Platform** | Web (Mobile-first, runs on any browser — Android, iOS, Desktop). Accessible via Firebase Hosting URL. |
 | **Tech Stack** | HTML5, CSS3, Vue.js 2.x, Bootstrap 5, pdf.js, Chart.js v4.4.7 (local), Tesseract.js, SweetAlert2, SheetJS (xlsx) — all libraries downloaded locally (no CDN) |
@@ -244,6 +244,7 @@ prizebond-draw/
 | bondLabelDate | string | — | Auto-combined: "১০ জানুয়ারী ১৯৯৯" |
 | bondLabelBankName | string | — | Name of bank (selected from searchable dropdown of 61 scheduled banks) |
 | bondLabelBankLocation | string | — | Location (e.g. "রাজশাহী") |
+| bondComment | string | "" | User comment/remark (optional) |
 | bondDbId | string | auto | Location-sequential ID (e.g. "RAJ00001") |
 | bondOwnerEmail | string | — | Owner's email |
 | bondOwnerName | string | — | Owner's name (denormalized from beneficiary) |
@@ -675,6 +676,40 @@ For each active draw (`drawIsValid == 1`):
 - [ ] `chartReady` flag set after chart renders.
 - [ ] Chart section has dedicated CSS in `css/chart.css`.
 
+#### Camera OCR ROI Crop Shrunk
+- [ ] Scan area shrunk from 60%×50% → 50%×18% (thin horizontal strip).
+- [ ] CSS scan rectangle: top:41%, left:25%, width:50%, height:18%.
+- [ ] Crop values: cropX=25%, cropY=41%, cropW=50%, cropH=18%.
+
+#### Date-based Sorting (All Pages)
+- [ ] ফলাফল যাচাই: dropdown sorted by `drawPublishDate` descending (parsed as Date).
+- [ ] আমার বন্ড: table sorted by `bondInsertDate` descending (datetime with time).
+- [ ] পেন্ডিং ড্র সমূহ: table sorted by `drawPublishDate` descending (parsed as Date).
+
+#### মন্তব্য (Comment) Field
+- [ ] Text input above মালিকের নাম in bond add/edit modal.
+- [ ] Saved to Firestore as `bondComment`.
+- [ ] Resets on modal close. Populated on edit. Cleared on Save and Continue.
+- [ ] "মন্তব্য" column added left of Status inআমার বন্ড table.
+- [ ] `bondComment` added as search candidate in `getPg()` filter keys.
+
+#### Firestore Security Rules
+- [ ] `firestore.rules` created with `allow read, write: if true`.
+- [ ] Firestore config added to `firebase.json`.
+- [ ] App uses direct Firestore queries for login (no Firebase Auth), so rules allow all access.
+
+#### Dashboard — Inactive Draws Filtered
+- [ ] General user dashboard chart skips draws where `drawIsValid == 0`.
+
+#### ফলাফল যাচাই — Two-Column Layout
+- [ ] Left column (col-md-4): Draw dropdown + "সকল বন্ড যাচাই" button.
+- [ ] Right column (col-md-8): Summary card ("ড্র বিবরণী") — bordered grid table with ড্র, মাস/বছর, মোট বন্ড, মোট পেন্ডিং.
+- [ ] "বিস্তারিত" button toggles bond list table below.
+- [ ] Bond list: title "বন্ড তালিকা" left, badges right: draw (gray), pending (yellow), total (green).
+- [ ] Status filter: সকল / যাচাইকৃত / পেন্ডিং.
+- [ ] Search, pagination, Excel export on bond list.
+- [ ] After "সকল বন্ড যাচাই" click — detail table refreshes, wins table updates.
+
 ---
 
-*End of BRS v3.5a — 2026-07-25*
+*End of BRS v3.7 — 2026-08-12*

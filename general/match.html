@@ -17,52 +17,146 @@
   <div id="headerContainer"></div>
   <div id="pageApp" v-cloak>
     <div class="container-fluid py-3" style="max-width:1200px;">
+
+      <!-- TITLE ROW -->
       <div class="section-card">
         <div class="d-flex align-items-center gap-2 mb-3">
           <h5 class="section-title mb-0">{{ labels.title }}</h5>
           <button class="info-btn-animated" @click="showInfoModal" title="তথ্য">i</button>
         </div>
-        <div class="row g-3 align-items-end">
-          <div class="col-md-6">
-            <label class="form-label">{{ labels.selectDraw }}</label>
-            <select class="form-select" v-model="selectedMatchDrawId">
-              <option value="">{{ labels.selectPlaceholder }}</option>
-              <option v-for="d in draws" :key="d.id" :value="d.id">{{ d.drawNumber }} ({{ d.drawMonth }}/{{ d.drawYear }})</option>
-            </select>
-          </div>
-          <div class="col-md-3">
-            <button class="btn btn-success w-100" @click="matchAll" :disabled="!selectedMatchDrawId || matchBusy">
-              <span v-if="matchBusy" class="spinner-border spinner-border-sm me-1"></span>
-              {{ labels.matchAll }}
-            </button>
-          </div>
-        </div>
 
-        <div v-if="matchResults.length" class="mt-4">
-          <h6 class="fw-bold text-success">{{ labels.matchResult }} {{ matchResults.length }} {{ labels.matchCount }}</h6>
-          <div class="table-responsive">
-            <table class="table">
-              <thead><tr><th>ড্র</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colPrize }}</th><th>{{ labels.colAmount }}</th></tr></thead>
-              <tbody>
-                <tr class="match-found" v-for="r in matchResults" :key="r.wonId">
-                  <td><strong>{{ r.wonDrawNumber }}</strong></td>
-                  <td>{{ r.wonSerialNumber }}</td>
-                  <td>{{ r.wonSerialNumberSequence }}</td>
-                  <td>{{ r.wonPrizeTier }}</td>
-                  <td class="prize-amount">{{ formatNumber(r.wonPrizeAmount) }} টাকা</td>
-                </tr>
-              </tbody>
-              <tfoot>
-                <tr class="table-success">
-                  <td colspan="4" class="text-end fw-bold">{{ labels.total }}:</td>
-                  <td class="fw-bold prize-amount">{{ formatNumber(matchTotal) }} টাকা</td>
-                </tr>
-              </tfoot>
-            </table>
+        <!-- TWO COLUMN LAYOUT -->
+        <div class="row g-3">
+
+          <!-- LEFT COLUMN: Draw selector + Match button -->
+          <div class="col-md-4">
+            <div class="section-card" style="border:1px solid #dee2e6;">
+              <h6 class="fw-bold text-success mb-3">ড্র নির্বাচন করুন</h6>
+              <div class="mb-3">
+                <select class="form-select" v-model="selectedMatchDrawId" @change="onDrawSelect">
+                  <option value="">— {{ labels.selectPlaceholder }} —</option>
+                  <option v-for="d in draws" :key="d.id" :value="d.id">{{ d.drawNumber }} ({{ d.drawMonth }}/{{ d.drawYear }})</option>
+                </select>
+              </div>
+              <button class="btn btn-success w-100" @click="matchAll" :disabled="!selectedMatchDrawId || matchBusy">
+                <span v-if="matchBusy" class="spinner-border spinner-border-sm me-1"></span>
+                {{ labels.matchAll }}
+              </button>
+            </div>
           </div>
+
+          <!-- RIGHT COLUMN: Draw details -->
+          <div class="col-md-8">
+            <!-- No draw selected -->
+            <div v-if="!selectedDrawDetail" class="section-card text-center py-5" style="border:1px solid #dee2e6;">
+              <p class="text-muted mb-0">বাম পাশ থেকে একটি ড্র নির্বাচন করুন</p>
+            </div>
+
+            <!-- Draw selected: summary card -->
+            <div v-if="selectedDrawDetail" class="section-card" style="border:1px solid #dee2e6;">
+              <h6 class="fw-bold text-success mb-3 text-center">ড্র বিবরণী</h6>
+              <table class="table table-bordered table-sm mb-3">
+                <tbody>
+                  <tr><td style="width:50%" class="text-muted">ড্র</td><td class="fw-bold text-success">{{ selectedDrawDetail.drawNumber }}</td></tr>
+                  <tr><td class="text-muted">মাস/বছর</td><td class="fw-bold">{{ selectedDrawDetail.drawMonth }}/{{ selectedDrawDetail.drawYear }}</td></tr>
+                  <tr><td class="text-muted">মোট বন্ড</td><td class="fw-bold">{{ drawBonds.length }}</td></tr>
+                  <tr><td class="text-muted">মোট পেন্ডিং</td><td class="fw-bold text-warning">{{ drawPendingCount }}</td></tr>
+                </tbody>
+              </table>
+              <button class="btn btn-outline-success btn-sm" @click="showDrawDetail = !showDrawDetail" v-if="drawBonds.length > 0">
+                {{ showDrawDetail ? 'বিস্তারিত লুকান' : 'বিস্তারিত' }}
+              </button>
+            </div>
+
+            <!-- Draw detail table (hidden until বিস্তারিত clicked) -->
+            <div v-if="selectedDrawDetail && showDrawDetail" class="section-card mt-2" style="border:1px solid #dee2e6;">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-success mb-0">বন্ড তালিকা</h6>
+                <div class="d-flex gap-2">
+                  <span class="badge bg-secondary">{{ selectedDrawDetail.drawNumber }}</span>
+                  <span class="badge bg-warning text-dark">পেন্ডিং: {{ drawPendingCount }}</span>
+                  <span class="badge bg-success">মোট: {{ drawBonds.length }}</span>
+                </div>
+              </div>
+              <template v-if="drawBonds.length > 0" v-for="pg in [getPg(filteredDrawBonds, drawTableState, ['bondSerialNumber','bondSerialNumberSequence'])]">
+                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                  <div class="d-flex align-items-center gap-2">
+                    <input class="form-control form-control-sm" style="max-width:200px" v-model="drawTableState.search" :placeholder="LABELS.default.search">
+                    <select class="form-select form-select-sm" style="width:auto" v-model="drawTableState.statusFilter">
+                      <option value="all">সকল</option>
+                      <option value="done">যাচাইকৃত</option>
+                      <option value="pending">পেন্ডিং</option>
+                    </select>
+                    <select class="form-select form-select-sm" style="width:auto" v-model="drawTableState.perPage">
+                      <option value="5">5</option><option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                      <option value="0">All</option>
+                    </select>
+                  </div>
+                  <button class="btn btn-sm btn-outline-success" @click="exportToExcel('tbl-draw-detail', 'draw-detail')">{{ LABELS.default.excel }}</button>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-sm" id="tbl-draw-detail">
+                    <thead><tr><th>#</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>স্ট্যাটাস</th></tr></thead>
+                    <tbody v-if="pg.totalItems > 0">
+                      <tr v-for="(b, idx) in pg.items" :key="b.id">
+                        <td>{{ pg.startIndex + idx }}</td>
+                        <td>{{ b.bondSerialNumber }}</td>
+                        <td>{{ b.bondSerialNumberSequence }}</td>
+                        <td>
+                          <span class="draw-done" v-if="b.drawDone">{{ labels.done || 'যাচাইকৃত' }}</span>
+                          <span class="draw-pending" v-else>{{ labels.pending || 'পেন্ডিং' }}</span>
+                        </td>
+                      </tr>
+                    </tbody>
+                    <tbody v-else>
+                      <tr><td colspan="4" class="text-center text-muted py-3">{{ drawTableState.search ? LABELS.default.noResult : 'কোনো বন্ড নেই' }}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div v-if="pg.totalItems > 0 && pg.totalPages > 1" class="mt-2 text-center">
+                  <nav class="d-inline-block">
+                    <ul class="pagination pagination-sm mb-0">
+                      <li class="page-item" :class="{disabled: drawTableState.page <= 1}"><a class="page-link" href="#" @click.prevent="drawTableState.page = 1">«</a></li>
+                      <li class="page-item" :class="{disabled: drawTableState.page <= 1}"><a class="page-link" href="#" @click.prevent="drawTableState.page = Math.max(1, drawTableState.page - 1)">‹</a></li>
+                      <li class="page-item active"><span class="page-link">{{ drawTableState.page }} / {{ pg.totalPages }}</span></li>
+                      <li class="page-item" :class="{disabled: drawTableState.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="drawTableState.page = Math.min(pg.totalPages, drawTableState.page + 1)">›</a></li>
+                      <li class="page-item" :class="{disabled: drawTableState.page >= pg.totalPages}"><a class="page-link" href="#" @click.prevent="drawTableState.page = pg.totalPages">»</a></li>
+                    </ul>
+                  </nav>
+                </div>
+              </template>
+            </div>
+          </div>
+
         </div>
       </div>
 
+      <!-- MATCH RESULTS (newly found) -->
+      <div class="section-card" v-if="matchResults.length">
+        <h6 class="fw-bold text-success">{{ labels.matchResult }} {{ matchResults.length }} {{ labels.matchCount }}</h6>
+        <div class="table-responsive">
+          <table class="table">
+            <thead><tr><th>ড্র</th><th>{{ labels.colNumber }}</th><th>{{ labels.colSeries }}</th><th>{{ labels.colPrize }}</th><th>{{ labels.colAmount }}</th></tr></thead>
+            <tbody>
+              <tr class="match-found" v-for="r in matchResults" :key="r.wonId">
+                <td><strong>{{ r.wonDrawNumber }}</strong></td>
+                <td>{{ r.wonSerialNumber }}</td>
+                <td>{{ r.wonSerialNumberSequence }}</td>
+                <td>{{ r.wonPrizeTier }}</td>
+                <td class="prize-amount">{{ formatNumber(r.wonPrizeAmount) }} টাকা</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="table-success">
+                <td colspan="4" class="text-end fw-bold">{{ labels.total }}:</td>
+                <td class="fw-bold prize-amount">{{ formatNumber(matchTotal) }} টাকা</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- WINS TABLE (historical) -->
       <div class="section-card" v-if="wins.length">
         <h5 class="section-title">{{ labels.winsTitle }}</h5>
         <template v-for="pg in [getPg(wins, tableState, ['wonBondDbId','wonSerialNumber','wonPrizeTier','wonMatchDate'])]">
@@ -111,6 +205,7 @@
           </div>
         </template>
       </div>
+
     </div>
   </div>
 
@@ -125,7 +220,7 @@
           <ul class="mb-0" style="padding-left:1.2em;">
             <li>ড্র নির্বাচন করে <strong>সকল বন্ড যাচাই</strong> বাটনে ক্লিক করুন।</li>
             <li>আপনার সক্রিয় বন্ডগুলো ড্র নম্বরের সাথে স্বয়ংক্রিয়ভাবে যাচাই করা হয়।</li>
-            <li>নতুন যাচাই করা বন্ড নম্বর <strong>ফলাফল যাচাই</strong> সেকশনে দেখানো হয়।</li>
+            <li>ড্র নির্বাচন করলে সংশ্লিষ্ট বন্ডগুলো ডান পাশে দেখানো হবে।</li>
             <li>বিজয়ী বন্ডের তালিকা <strong>পুরস্কারের তালিকা</strong> সেকশনে দেখুন।</li>
             <li>পুরস্কার পেলে <strong>এনক্যাশ</strong> বাটনে ক্লিক করে এনক্যাশ করতে পারবেন।</li>
             <li>একই বন্ড দিয়ে একবারের বেশি যাচাই করা যায় না।</li>
