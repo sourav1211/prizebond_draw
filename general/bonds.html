@@ -332,6 +332,10 @@
     </div>
     <div class="camera-footer">
       <small class="camera-hint">{{ ocrStatus || 'নম্বরটি আয়তক্ষেত্রের ভিতরে রাখুন' }}</small>
+      <div class="d-flex justify-content-between mt-2">
+        <button class="btn btn-sm btn-outline-danger" @click="cancelScan">বাতিল</button>
+        <button class="btn btn-sm btn-success" @click="confirmScan">ঠিক আছে</button>
+      </div>
     </div>
     </div>
     <!-- CAMERA OCR END -->

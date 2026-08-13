@@ -416,6 +416,13 @@ pageReady(function () {
         var inp = self.$refs.serialInput;
         if (inp) { inp.style.borderColor = ''; inp.style.boxShadow = ''; }
       },
+      confirmScan: function () {
+        this.closeCamera();
+      },
+      cancelScan: function () {
+        this.bondForm.bondSerialNumber = '';
+        this.closeCamera();
+      },
       _loadTesseract: function (callback) {
         var self = this;
         if (self.ocrLoaded) { callback(); return; }
