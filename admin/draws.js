@@ -103,6 +103,9 @@ pageReady(function () {
         if (!self.form.drawNumber || !self.form.drawMonth || !self.form.drawYear || !self.form.drawPublishDate) {
           alert('সব ফিল্ড পূরণ করুন'); return;
         }
+        // ড্র নাম্বার auto-convert: "123" → "১২৩তম", আর "১২৩তম" দিলে যেমন আছে তেমনই থাকবে
+        self.form.drawNumber = normalizeDrawNumber(self.form.drawNumber);
+        if (!self.form.drawNumber) { alert('সব ফিল্ড পূরণ করুন'); return; }
         self.busy = true;
 
         // Check max 8 active draws before creating new

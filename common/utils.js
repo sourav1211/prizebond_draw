@@ -8,6 +8,17 @@ function fromBengaliNum(str) {
   return String(str).split('').map(function (c) { return english[c] || c; }).join('');
 }
 
+// ড্র নাম্বার normalize করে:
+//   "123"      → "১২৩তম"   (ইংরেজি সংখ্যা → বাংলা সংখ্যা + "তম" যোগ হবে)
+//   "১২৩তম"    → "১২৩তম"   (যা আছে ঠিক তাই থাকবে, কোনো পরিবর্তন নয়)
+function normalizeDrawNumber(input) {
+  var s = String(input == null ? '' : input).trim();
+  if (!s) return '';
+  s = s.replace(/[0-9]/g, function (c) { return toBengaliNum(c); });
+  if (s.indexOf('তম') === -1) s = s + 'তম';
+  return s;
+}
+
 function formatNumber(num) {
   return Number(num).toLocaleString('en-IN');
 }
