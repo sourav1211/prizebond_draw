@@ -53,7 +53,7 @@ pageReady(function () {
       },
       loadData: function () {
         var self = this;
-        var dPromise = db.collection(CURL.drawMonthYear).get();
+        var dPromise = db.collection(CURL.drawMonthYear).where('drawIsValid', '==', 1).get();
         var wPromise = db.collection(CURL.bondWonDetails)
           .where('wonUserId', '==', self.currentUser.id).get();
         var dnPromise = db.collection(CURL.drawNumbers).get();
